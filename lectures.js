@@ -6,6 +6,20 @@
 */
 window.LECTURES = [
   {
+    id: "2026-finance-ai-tools",
+    date: "2026.12.04",
+    title: "AI에게 시키고, AI로 만든 도구 쓰기",
+    subtitle: "공문서 작성부터 내일 바로 쓰는 업무도구까지",
+    audience: "재무과 직원",
+    duration: "140분 · 시연",
+    tags: ["전북AI", "JB업무ON", "메신저 도구"],
+    summary: "전북AI로 공문서를 직접 시켜 보고, JB업무ON·메신저 도구 등 AI로 만든 업무도구를 함께 써 봅니다.",
+    files: [
+      { type: "slides", label: "강의안 보기", href: "lectures/2026-finance-ai-tools/slides.html" },
+      { type: "pdf", label: "강의안 PDF", href: "lectures/2026-finance-ai-tools/slides.pdf", download: "AI에게_시키고_AI로_만든_도구_쓰기_강의안.pdf" }
+    ]
+  },
+  {
     id: "2026-ai-automation-practice",
     date: "2026.11.24",
     title: "내 업무, 어디부터 줄일까",
