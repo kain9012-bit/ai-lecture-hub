@@ -6,6 +6,21 @@
 */
 window.LECTURES = [
   {
+    id: "2026-jeonju-vibecoding",
+    date: "2026.12.17",
+    title: "바이브 코딩 실전",
+    subtitle: "줄일 곳을 찾고, AI에게 말로 시켜 직접 만듭니다",
+    audience: "전주교육지원청 AI·디지털 도구 활용 역량 강화 연수(교육전문직 · 초등 교원)",
+    duration: "120분 · 실습",
+    tags: ["전북AI", "HTML 웹앱", "확장 프로그램"],
+    summary: "업무에서 줄일 곳을 찾고, 전북AI로 엑셀 합치기·안내문 만들기 웹앱과 단어 형광펜 확장 프로그램을 직접 만들어 봅니다.",
+    files: [
+      { type: "slides", label: "강의안 보기", href: "lectures/2026-jeonju-vibecoding/slides.html" },
+      { type: "pdf", label: "강의안 PDF", href: "lectures/2026-jeonju-vibecoding/slides.pdf", download: "바이브_코딩_실전_강의안.pdf" },
+      { type: "zip", label: "실습파일", href: "lectures/2026-jeonju-vibecoding/practice.zip", download: "실습자료_바이브_코딩_실전.zip" }
+    ]
+  },
+  {
     id: "2026-finance-ai-tools",
     date: "2026.12.04",
     title: "AI에게 시키고, AI로 만든 도구 쓰기",
