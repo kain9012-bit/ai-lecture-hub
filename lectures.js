@@ -21,6 +21,20 @@ window.LECTURES = [
     ]
   },
   {
+    id: "2026-data-leader-talk",
+    date: "2026.12.10",
+    title: "데이터리더, 명단에서 역할로",
+    subtitle: "2026 교육행정데이터 데이터리더 간담회 발제",
+    audience: "전국 시도 교육행정데이터 데이터리더",
+    duration: "발제 20분",
+    tags: ["교데통", "데이터리더", "AI데통이"],
+    summary: "전북 데이터리더 18명이 맡은 다섯 가지 일(답한다·가르친다·찾는다·분석한다·키운다)과 2027년 제언을 나눕니다.",
+    files: [
+      { type: "slides", label: "강의안 보기", href: "lectures/2026-data-leader-talk/slides.html" },
+      { type: "pdf", label: "강의안 PDF", href: "lectures/2026-data-leader-talk/slides.pdf", download: "데이터리더_간담회_발제자료_전북.pdf" }
+    ]
+  },
+  {
     id: "2026-finance-ai-tools",
     date: "2026.12.04",
     title: "AI에게 시키고, AI로 만든 도구 쓰기",
