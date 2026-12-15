@@ -28,8 +28,16 @@ jobs:
           rsync -a --exclude .git --exclude .github --exclude _site ./ _site/
           python3 tools/inject_hub_button.py _site
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
+      # 깃허브 쪽 일시 오류로 배포가 실패하는 일이 잦아, 실패하면 30초 뒤 한 번 더 시도
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - name: 잠시 기다리기(재시도 전)
+        if: steps.deployment.outcome == 'failure'
+        run: sleep 30
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
