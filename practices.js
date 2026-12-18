@@ -1,6 +1,6 @@
 /*
   바이브코딩 실습자료 목록 — 실습 덱과 함께 만들어 통째로 덮어씁니다.
-  tool: prep(준비) · html(HTML 웹앱) · ext(크롬 확장 프로그램) · gas(구글 앱스크립트)
+  tool: prep(준비) · html(HTML 웹앱) · ext(크롬 확장 프로그램) · gas(구글 앱스크립트) · more(더 나아가기)
 */
 window.PRACTICES = {
   updated: "2026.12.18",
@@ -34,6 +34,10 @@ window.PRACTICES = {
     {"id": "gas-remind", "tool": "gas", "level": 3.4, "title": "미응답 독촉 메일", "short": "아직 안 낸 사람에게만 메일을 보냅니다", "href": "practices/gas-remind.html"},
     {"id": "gas-webapp", "tool": "gas", "level": 3.8, "title": "웹 주소로 보는 대시보드", "short": "시트 결과를 웹 주소로 공유합니다", "href": "practices/gas-webapp.html"},
     {"id": "gas-trigger", "tool": "gas", "level": 4.2, "title": "정해진 시간에 자동 집계", "short": "매일 아침 저절로 집계합니다", "href": "practices/gas-trigger.html"},
-    {"id": "gas-jbai", "tool": "gas", "level": 4.6, "title": "시트 의견을 전북AI로 분류", "short": "서술형 응답을 AI가 분류합니다", "href": "practices/gas-jbai.html"}
+    {"id": "gas-jbai", "tool": "gas", "level": 4.6, "title": "시트 의견을 전북AI로 분류", "short": "서술형 응답을 AI가 분류합니다", "href": "practices/gas-jbai.html"},
+    {"id": "more-desktop-cli", "tool": "more", "level": 0, "title": "웹채팅 다음: 데스크톱 앱과 CLI 설치하기", "short": "폴더째 맡기는 Claude · Codex · Antigravity 도구를 윈도우에 설치하는 방법", "href": "practices/more-desktop-cli.html"},
+    {"id": "more-skills", "tool": "more", "level": 0, "title": "스킬: 만들고 설치하기", "short": "매번 붙여 넣던 지침을 SKILL.md 하나로 만들어 Claude · Codex에 설치하는 방법", "href": "practices/more-skills.html"},
+    {"id": "more-mcp", "tool": "more", "level": 0, "title": "MCP: 연결하고 만들기", "short": "AI를 다른 프로그램 · 자료와 잇는 MCP를 데스크톱 앱과 CLI에 설치하는 방법", "href": "practices/more-mcp.html"},
+    {"id": "more-plugins", "tool": "more", "level": 0, "title": "플러그인: 설치하고 만들기", "short": "스킬 · MCP · 명령을 한 번에 묶은 플러그인을 설치하고 직접 만들어 나누는 방법", "href": "practices/more-plugins.html"}
   ]
 };
