@@ -1,0 +1,93 @@
+/**
+ * 시트 의견을 전북AI로 분류 — 정답본
+ * 붙여 넣는 곳: 구글 시트 › 확장 프로그램 › Apps Script › Code.gs
+ * 처음 한 번: 위쪽 함수 목록에서 setup을 고르고 ‘실행’ → 권한 허용
+ */
+
+const API = 'https://api.baze.co/v1/gateway/chat/completions/';
+const SHEET = '의견';
+const DEFAULT_KINDS = ['기기 고장', '무선망', '연수 요청', '예산 · 구입', '기타'];
+
+/** 처음 한 번 실행: API 키를 받아 이 프로젝트 안(코드 밖)에 저장 */
+function setup() {
+  const ui = SpreadsheetApp.getUi();
+  const r = ui.prompt('전북AI API 키', '키를 붙여 넣으세요. 코드에는 적히지 않고 이 프로젝트 설정에만 저장됩니다.', ui.ButtonSet.OK_CANCEL);
+  if (r.getSelectedButton() !== ui.Button.OK || !r.getResponseText().trim()) return;
+  PropertiesService.getScriptProperties().setProperty('JBAI_KEY', r.getResponseText().trim());
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('분류 기준')) {
+    const k = ss.insertSheet('분류 기준');
+    k.getRange(1, 1, DEFAULT_KINDS.length + 1, 1).setValues([['분류']].concat(DEFAULT_KINDS.map(function (x) { return [x]; })));
+  }
+  onOpen();
+  say_('키를 저장했습니다. ‘AI 분류’ 메뉴를 쓰세요.');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('AI 분류')
+    .addItem('분류하기 (새 의견만)', 'classify')
+    .addItem('분류별 개수', 'countKinds')
+    .addItem('키 다시 넣기', 'setup')
+    .addToUi();
+}
+
+function kinds_(ss) {
+  const k = ss.getSheetByName('분류 기준');
+  if (!k || k.getLastRow() < 2) return DEFAULT_KINDS;
+  return k.getRange(2, 1, k.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); }).filter(String);
+}
+
+function ask_(key, kinds, text) {
+  const prompt = '다음은 학교에서 보낸 의견입니다. 아래 분류 가운데 하나를 고르고, 의견을 20자 안팎 한 줄로 요약하세요.\n' +
+    '분류: ' + kinds.join(', ') + '\n답은 반드시 "분류|요약" 한 줄로만 쓰세요. 의견에 없는 내용은 쓰지 마세요.\n\n의견: ' + text;
+  const res = UrlFetchApp.fetch(API, { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+    headers: { Authorization: 'Bearer ' + key },
+    payload: JSON.stringify({ model: 'gpt-6-luna', messages: [{ role: 'user', content: prompt }] }) });
+  const code = res.getResponseCode();
+  if (code === 401) throw new Error('API 키가 맞지 않습니다. ‘키 다시 넣기’를 하세요.');
+  if (code >= 300) throw new Error('전북AI 응답 오류 ' + code + ': ' + res.getContentText().slice(0, 120));
+  const out = JSON.parse(res.getContentText()).choices[0].message.content.trim().split('\n')[0];
+  const p = out.split('|');
+  const kind = kinds.indexOf((p[0] || '').trim()) >= 0 ? p[0].trim() : '기타';
+  return [kind, (p[1] || '').trim()];
+}
+
+/** 분류 칸이 빈 줄만, 한 번에 20줄씩 */
+function classify() {
+  const key = PropertiesService.getScriptProperties().getProperty('JBAI_KEY');
+  if (!key) { say_('먼저 setup으로 키를 넣어 주세요.'); return; }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const sh = ss.getSheetByName(SHEET);
+  const v = sh.getDataRange().getValues(); const head = v[0].map(String);
+  const iO = head.indexOf('의견'), iK = head.indexOf('분류'), iS = head.indexOf('한 줄 요약');
+  const kinds = kinds_(ss);
+  let done = 0;
+  for (let r = 1; r < v.length && done < 20; r++) {
+    if (!String(v[r][iO]).trim() || String(v[r][iK]).trim()) continue;      // 이미 분류한 줄은 건너뜀(크레딧 아낌)
+    try {
+      const a = ask_(key, kinds, String(v[r][iO]));
+      sh.getRange(r + 1, iK + 1, 1, 1).setValue(a[0]);
+      sh.getRange(r + 1, iS + 1, 1, 1).setValue(a[1]);
+      done++;
+    } catch (e) { say_(e.message); return; }
+  }
+  const left = sh.getDataRange().getValues().slice(1).filter(function (r) { return String(r[iO]).trim() && !String(r[iK]).trim(); }).length;
+  say_(done + '줄을 분류했습니다.' + (left ? ' 남은 ' + left + '줄은 한 번 더 누르세요.' : ''));
+}
+
+function countKinds() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const v = ss.getSheetByName(SHEET).getDataRange().getValues(); const head = v.shift().map(String);
+  const iK = head.indexOf('분류'); const c = {};
+  kinds_(ss).forEach(function (k) { c[k] = 0; });
+  v.forEach(function (r) { const k = String(r[iK]).trim(); if (k) c[k] = (c[k] || 0) + 1; });
+  const out = [['분류', '개수']].concat(Object.keys(c).map(function (k) { return [k, c[k]]; }));
+  const sh = ss.getSheetByName('분류 요약') || ss.insertSheet('분류 요약');
+  sh.clear(); sh.getRange(1, 1, out.length, 2).setValues(out);
+  say_('‘분류 요약’ 탭에 개수를 적었습니다.');
+}
+
+function say_(msg) {
+  Logger.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, '알림', 8); } catch (e) {}
+}

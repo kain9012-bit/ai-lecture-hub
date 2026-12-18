@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>개인별 안내문 만들기</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;margin:0;background:#f4f6f9;color:#222}
+.wrap{max-width:960px;margin:26px auto;padding:0 20px}
+h1{font-size:26px;margin:0 0 16px}
+.box{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:18px 20px;margin-bottom:14px}
+#drop{border:3px dashed #8aa;border-radius:12px;padding:24px;text-align:center;background:#fff;font-size:16px}
+#drop.over{background:#eef6ff}
+textarea{width:100%;height:150px;font:15px 'Malgun Gothic';padding:8px;box-sizing:border-box;border:1px solid #bbb;border-radius:6px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+button{font-size:15px;padding:9px 16px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer}
+button.main{background:#2447B8;border-color:#2447B8;color:#fff}
+input[type=search]{font-size:15px;padding:8px 10px;width:220px;border:1px solid #bbb;border-radius:6px}
+select{font-size:15px;padding:7px}
+h2.day{font-size:18px;margin:20px 0 6px;color:#2447B8}
+.card{background:#fff;border:1px solid #ccd;border-radius:10px;padding:16px 18px;margin-top:10px;white-space:pre-wrap;position:relative;line-height:1.7}
+.card.warn{background:#fff3a8}
+.card .tag{position:absolute;right:12px;top:10px;display:flex;gap:6px}
+.card .tag button{font-size:13px;padding:5px 10px}
+#count{color:#555}
+@media print{
+  body{background:#fff}.wrap>*:not(#out){display:none}#out h2{display:none}
+  .card{border:0;page-break-after:always;font-size:16pt;padding:40px 30px;background:#fff!important}
+  .card .tag{display:none}.card.hide{display:none}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>개인별 안내문 만들기</h1>
+<div id="drop">점검 담당자 명단 엑셀을 여기에 끌어다 놓으세요</div>
+<div class="box">
+  <b>안내문 틀</b> <span style="color:#666">{학교명}처럼 중괄호 안에 명단 첫 줄 칸 이름을 적으면 그 자리가 바뀝니다.</span>
+  <textarea id="tpl"></textarea>
+  <div class="bar"><button class="main" id="make">안내문 만들기</button><button id="dl">전체 메모장 파일로 내려받기</button><button id="print">한 사람 한 장 인쇄</button></div>
+</div>
+<div class="box">
+  <div class="bar" style="margin-top:0"><input type="search" id="q" placeholder="학교명·담당자 찾기">
+    <label><input type="checkbox" id="byDay"> 점검일별로 묶어 보기</label> <span id="count"></span></div>
+</div>
+<div id="out"></div>
+</div>
+<script>
+let list=[],items=[];
+const $=id=>document.getElementById(id);
+const drop=$('drop');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};
+drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=async e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  list=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:''});
+  drop.textContent=f.name+' · '+list.length+'명 읽음';};
+$('make').onclick=()=>{
+  const tpl=$('tpl').value;
+  if(!list.length){alert('먼저 명단 엑셀을 끌어다 놓아 주세요.');return}
+  if(!tpl.trim()){alert('안내문 틀을 붙여 넣어 주세요.');return}
+  items=list.map(row=>{
+    const empty=Object.keys(row).filter(k=>String(row[k]).trim()==='');
+    const t=tpl.replace(/\{([^}]+)\}/g,(m,k)=>{k=k.trim();return row[k]!==undefined&&String(row[k]).trim()!==''?row[k]:'[ '+k+' 빈칸 ]'});
+    return {row,text:t,empty};
+  });
+  render();
+};
+function render(){
+  const q=$('q').value.trim(),out=$('out');out.innerHTML='';
+  const shown=items.filter(it=>!q||Object.values(it.row).some(v=>String(v).includes(q)));
+  $('count').textContent=items.length?(shown.length+' / '+items.length+'장'):'';
+  const groups={};
+  if($('byDay').checked){shown.forEach(it=>(groups[it.row['점검일']||'점검일 없음']=groups[it.row['점검일']||'점검일 없음']||[]).push(it))}
+  else groups['']=shown;
+  for(const [day,arr] of Object.entries(groups)){
+    if(day){const h=document.createElement('h2');h.className='day';h.textContent=day+' · '+arr.length+'곳';out.appendChild(h)}
+    arr.forEach(it=>{
+      const d=document.createElement('div');d.className='card'+(it.empty.length?' warn':'');d.textContent=it.text;
+      const tag=document.createElement('div');tag.className='tag';
+      const b=document.createElement('button');b.textContent='복사';
+      b.onclick=()=>{navigator.clipboard.writeText(it.text).then(()=>{b.textContent='복사됨';setTimeout(()=>b.textContent='복사',1200)})};
+      tag.appendChild(b);d.appendChild(tag);out.appendChild(d);
+    });
+  }
+}
+$('q').oninput=render;$('byDay').onchange=render;
+$('dl').onclick=()=>{
+  if(!items.length)return;
+  const blob=new Blob([items.map(it=>it.text).join('\n\n----------\n\n')],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='안내문_전체.txt';a.click();};
+$('print').onclick=()=>{if(items.length)window.print()};
+</script>
+</body>
+</html>

@@ -1,0 +1,115 @@
+/**
+ * 미응답 독촉 메일 — 정답본
+ * 붙여 넣는 곳: 구글 시트 › 확장 프로그램 › Apps Script › Code.gs
+ * 처음 한 번: 위쪽 함수 목록에서 setup을 고르고 ‘실행’ → 권한 허용
+ */
+
+/** 설문 응답 탭에서 학교마다 마지막 응답만 */
+function latest_(ss) {
+  const resp = ss.getSheets().filter(function (s) { return s.getFormUrl() || /응답/.test(s.getName()); })[0];
+  const out = {};
+  if (!resp || resp.getLastRow() < 2) return out;
+  const v = resp.getDataRange().getValues(); const head = v.shift().map(String);
+  const iS = head.indexOf('학교명');
+  v.forEach(function (r) {
+    const o = {}; head.forEach(function (h, i) { o[h] = r[i]; });
+    if (String(r[iS]).trim()) out[String(r[iS]).trim()] = o;
+  });
+  return out;
+}
+/** 학교 명단 탭 → [{학교명, 담당자, 메일, 권역}] */
+function roster_(ss) {
+  const v = ss.getSheetByName('학교 명단').getDataRange().getValues(); const head = v.shift().map(String);
+  return v.filter(function (r) { return String(r[0]).trim(); })
+    .map(function (r) { const o = {}; head.forEach(function (h, i) { o[h] = r[i]; }); o._row = 0; return o; });
+}
+
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const st = ss.getSheetByName('설정') || ss.insertSheet('설정');
+  if (!st.getRange('A1').getValue()) st.getRange('A1:B2').setValues([['응답 마감일', ''], ['설문 주소', '']]);
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'autoRemind') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('autoRemind').timeBased().everyDays(1).atHour(9).inTimezone('Asia/Seoul').create();
+  onOpen();
+  say_('준비됐습니다. ‘설정’ 탭에 마감일과 설문 주소를 적으세요. 마감 이틀 전 아침 9시에 저절로 독촉합니다.');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('독촉')
+    .addItem('미응답 학교 보기', 'listMissing')
+    .addItem('독촉 메일 보내기', 'remind')
+    .addToUi();
+}
+
+function missing_(ss) {
+  const got = latest_(ss);
+  return roster_(ss).filter(function (r) { return !got[String(r['학교명']).trim()]; });
+}
+
+function listMissing() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const m = missing_(ss);
+  const sh = ss.getSheetByName('미응답') || ss.insertSheet('미응답');
+  sh.clear();
+  const out = [['학교명', '담당자', '메일']].concat(m.map(function (r) { return [r['학교명'], r['담당자'], r['메일']]; }));
+  sh.getRange(1, 1, out.length, 3).setValues(out);
+  say_('미응답 ' + m.length + '곳을 ‘미응답’ 탭에 적었습니다.');
+  return m;
+}
+
+function info_(ss) {
+  const st = ss.getSheetByName('설정');
+  const due = st ? st.getRange('B1').getValue() : '';
+  const url = st ? st.getRange('B2').getValue() : '';
+  let dday = '';
+  if (due instanceof Date) {
+    const t = new Date(); t.setHours(0, 0, 0, 0);
+    const n = Math.round((due - t) / 86400000);
+    dday = n > 0 ? 'D-' + n : n === 0 ? '오늘 마감' : '마감 지남';
+  }
+  return { due: due, url: url, dday: dday };
+}
+
+function send_(ss, list) {
+  const inf = info_(ss);
+  const roster = ss.getSheetByName('학교 명단');
+  const head = roster.getDataRange().getValues()[0].map(String);
+  let cCount = head.indexOf('독촉 횟수') + 1, cLast = head.indexOf('마지막 독촉') + 1;
+  if (!cCount) { cCount = head.length + 1; roster.getRange(1, cCount).setValue('독촉 횟수'); }
+  if (!cLast) { cLast = cCount + 1; roster.getRange(1, cLast).setValue('마지막 독촉'); }
+  const names = roster.getRange(2, 1, roster.getLastRow() - 1, 1).getValues().map(function (r) { return String(r[0]).trim(); });
+  list.forEach(function (r) {
+    const subject = '[독촉' + (inf.dday ? ' · ' + inf.dday : '') + '] 스마트 기기 보유 현황 조사 응답 요청';
+    const body = r['학교명'] + ' ' + r['담당자'] + ' 선생님께\n\n스마트 기기 보유 현황 조사 응답이 아직 확인되지 않았습니다.\n' +
+      (inf.due instanceof Date ? '응답 마감: ' + Utilities.formatDate(inf.due, 'Asia/Seoul', 'yyyy. M. d.') + '\n' : '') +
+      (inf.url ? '응답 주소: ' + inf.url + '\n' : '') + '\n이미 응답하셨다면 이 메일은 넘겨 주세요. 감사합니다.';
+    GmailApp.sendEmail(r['메일'], subject, body);
+    const row = names.indexOf(String(r['학교명']).trim()) + 2;
+    const c = roster.getRange(row, cCount);
+    c.setValue((Number(c.getValue()) || 0) + 1);
+    roster.getRange(row, cLast).setValue(Utilities.formatDate(new Date(), 'Asia/Seoul', 'yyyy. M. d. HH:mm'));
+  });
+}
+
+function remind() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const ui = SpreadsheetApp.getUi();
+  const m = listMissing();
+  if (!m.length) { say_('모든 학교가 응답했습니다.'); return; }
+  if (ui.alert('미응답 ' + m.length + '곳에 독촉 메일을 보냅니다.', ui.ButtonSet.YES_NO) !== ui.Button.YES) return;
+  send_(ss, m);
+  say_(m.length + '곳에 보냈습니다. ‘학교 명단’ 탭에 독촉 횟수를 적었습니다.');
+}
+
+/** 매일 9시: 마감 이틀 전이면 저절로 독촉 */
+function autoRemind() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (info_(ss).dday !== 'D-2') return;
+  const m = missing_(ss);
+  if (m.length) send_(ss, m);
+}
+
+function say_(msg) {
+  Logger.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, '알림', 8); } catch (e) {}
+}

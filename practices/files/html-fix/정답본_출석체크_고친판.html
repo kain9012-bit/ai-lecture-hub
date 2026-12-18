@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>연수 출석 체크</title>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;margin:0;background:#f4f6f9;color:#222}
+.wrap{max-width:760px;margin:26px auto;padding:0 20px}
+h1{font-size:26px;margin:0 0 6px}
+.sum{font-size:20px;font-weight:bold;color:#2447B8;margin:14px 0}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+button{font-size:15px;padding:8px 14px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer}
+ul{list-style:none;margin:0;padding:0;background:#fff;border:1px solid #dde2ea;border-radius:10px}
+li{display:flex;align-items:center;gap:10px;padding:9px 14px;border-bottom:1px solid #eef0f3;font-size:16px}
+li:last-child{border:0}
+li span{color:#888;font-size:14px}
+li.on{background:#eef6ff}
+input[type=checkbox]{width:20px;height:20px}
+.absent{margin-top:14px;background:#fff;border:1px solid #dde2ea;border-radius:10px;padding:12px 14px;line-height:1.7}
+.absent b{color:#c62828}
+li time{margin-left:auto;color:#2447B8;font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>연수 출석 체크</h1>
+<div style="color:#666">2027 디지털 업무 역량 연수 · 1일차</div>
+<div class="sum" id="sum"></div>
+<div class="bar"><button onclick="checkAll()">전체 출석</button><button onclick="clearAll()">모두 지우기</button><button id="copy">결석자 명단 복사</button></div>
+<ul id="list"></ul>
+<div class="absent" id="absent"></div>
+</div>
+<script>
+const people=[{"name": "서유나", "org": "다솜초"}, {"name": "박지우", "org": "다솜초"}, {"name": "오준서", "org": "나래초"}, {"name": "윤시윤", "org": "이음초"}, {"name": "조예준", "org": "새봄초"}, {"name": "김서연", "org": "가온초"}, {"name": "이승현", "org": "다솜초"}, {"name": "박예린", "org": "라온초"}, {"name": "장서윤", "org": "이음초"}, {"name": "조가은", "org": "아라초"}, {"name": "안지안", "org": "새봄초"}, {"name": "황현우", "org": "바름초"}, {"name": "한하린", "org": "가온초"}, {"name": "권채원", "org": "마루초"}, {"name": "전민서", "org": "한빛초"}, {"name": "홍태윤", "org": "가온초"}, {"name": "강수아", "org": "바름초"}, {"name": "김다인", "org": "나래초"}, {"name": "최지훈", "org": "마루초"}, {"name": "류소율", "org": "이음초"}, {"name": "최하은", "org": "라온초"}, {"name": "강은호", "org": "새봄초"}, {"name": "정나윤", "org": "바름초"}, {"name": "신건우", "org": "라온초"}, {"name": "임시우", "org": "한빛초"}, {"name": "정도윤", "org": "마루초"}, {"name": "송우진", "org": "아라초"}, {"name": "장연우", "org": "한빛초"}, {"name": "윤지호", "org": "아라초"}, {"name": "이민준", "org": "나래초"}];
+const KEY='출석체크_1일차';
+let saved={};
+try{saved=JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){saved={}}
+const list=document.getElementById('list');
+people.forEach((p,i)=>{
+  const li=document.createElement('li');
+  li.innerHTML='<input type="checkbox" id="c'+i+'"> <label for="c'+i+'">'+p.name+'</label> <span>'+p.org+'</span><time></time>';
+  const box=li.querySelector('input');
+  if(saved[p.name]){box.checked=true;li.querySelector('time').textContent=saved[p.name]}
+  box.onchange=()=>{li.querySelector('time').textContent=box.checked?now():'';update()};
+  list.appendChild(li);
+});
+function now(){return new Date().toLocaleTimeString('ko-KR',{hour:'2-digit',minute:'2-digit'})}
+function update(){
+  const boxes=document.querySelectorAll('#list input');
+  let checked=0;saved={};
+  boxes.forEach((b,i)=>{ if(b.checked){checked++;saved[people[i].name]=b.parentElement.querySelector('time').textContent} b.parentElement.classList.toggle('on',b.checked); });
+  const rate=Math.round(checked/people.length*100);   // 고친 곳 ②: 나눈 값에 100을 곱한 뒤 반올림
+  document.getElementById('sum').textContent='출석 '+checked+'명 / '+people.length+'명 · 출석률 '+rate+'%';
+  try{localStorage.setItem(KEY,JSON.stringify(saved))}catch(e){}
+  const ab=people.filter((p,i)=>!boxes[i].checked);
+  document.getElementById('absent').innerHTML=ab.length?'<b>결석 '+ab.length+'명</b> · '+ab.map(p=>p.name+'('+p.org+')').join(', '):'모두 출석했습니다.';
+}
+function checkAll(){   // 고친 곳 ①: 함수 이름을 단추와 같게(checkALL → checkAll)
+  document.querySelectorAll('#list input').forEach(b=>{if(!b.checked){b.checked=true;b.parentElement.querySelector('time').textContent=now()}});
+  update();
+}
+function clearAll(){
+  if(!confirm('체크를 모두 지울까요?'))return;
+  document.querySelectorAll('#list input').forEach(b=>{b.checked=false;b.parentElement.querySelector('time').textContent=''});
+  update();
+}
+document.getElementById('copy').onclick=()=>{
+  const ab=people.filter((p,i)=>!document.querySelectorAll('#list input')[i].checked).map(p=>p.name+'('+p.org+')');
+  navigator.clipboard.writeText('결석 '+ab.length+'명: '+ab.join(', '));
+};
+update();
+</script>
+</body>
+</html>

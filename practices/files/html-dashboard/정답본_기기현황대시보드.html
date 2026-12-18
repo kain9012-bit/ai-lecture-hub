@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>학교별 스마트 기기 현황 대시보드</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;margin:0;background:#f1f3f7;color:#1f2533}
+.wrap{max-width:1180px;margin:22px auto;padding:0 20px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:24px;margin:0}
+#drop{border:3px dashed #8aa;border-radius:12px;padding:16px 20px;background:#fff;font-size:15px;margin:14px 0}
+#drop.over{background:#eef6ff}
+.tabs button{font-size:14px;padding:7px 14px;border:1px solid #c5ccd8;border-radius:16px;background:#fff;cursor:pointer;margin-left:4px}
+.tabs button.on{background:#2447B8;border-color:#2447B8;color:#fff}
+.kpi{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:14px}
+.k{background:#fff;border-radius:12px;padding:14px 16px;border:1px solid #e1e5ec}
+.k .l{font-size:13px;color:#667}
+.k .v{font-size:28px;font-weight:bold;margin-top:4px}
+.k.warn .v{color:#c62828}
+.grid{display:grid;grid-template-columns:1.6fr 1fr;gap:14px}
+.box{background:#fff;border-radius:12px;padding:16px 18px;border:1px solid #e1e5ec;margin-bottom:14px}
+.box h2{font-size:16px;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.box h2 button{font-size:12px;padding:4px 10px;border:1px solid #c5ccd8;border-radius:12px;background:#fff;cursor:pointer;font-weight:normal}
+svg{width:100%;height:auto;font-family:'Malgun Gothic',sans-serif}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e6e9ef;padding:7px 8px;text-align:right}
+th{background:#f4f6fa;cursor:pointer;user-select:none;white-space:nowrap}
+th:first-child,td:first-child,th:nth-child(2),td:nth-child(2){text-align:left}
+td.low{color:#c62828;font-weight:bold}
+.empty{color:#888;padding:40px;text-align:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="top"><h1>학교별 스마트 기기 현황</h1><div class="tabs" id="tabs"></div></div>
+<div id="drop">현황 엑셀을 여기에 끌어다 놓으세요</div>
+<div id="dash" class="empty">엑셀을 넣으면 대시보드가 나옵니다.</div>
+</div>
+<script>
+let all=[],region='전체',sortKey='1인당',sortAsc=true;
+const $=id=>document.getElementById(id);
+const fmt=n=>Math.round(n).toLocaleString();
+const drop=$('drop');
+drop.ondragover=e=>{e.preventDefault();drop.classList.add('over')};drop.ondragleave=()=>drop.classList.remove('over');
+drop.ondrop=async e=>{e.preventDefault();drop.classList.remove('over');const f=e.dataTransfer.files[0];
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  all=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:0}).filter(r=>r['학교명']).map(r=>{
+    const dev=(+r['태블릿']||0)+(+r['노트북']||0);return {...r,'기기':dev,'1인당':r['학생 수']?dev/r['학생 수']:0}});
+  drop.textContent=f.name+' · '+all.length+'개교';
+  const regs=['전체',...new Set(all.map(r=>r['권역']))];
+  $('tabs').innerHTML=regs.map(g=>'<button data-g="'+g+'">'+g+'</button>').join('');
+  region='전체';render();
+};
+$('tabs').onclick=e=>{const b=e.target.closest('button');if(b){region=b.dataset.g;render()}};
+function bars(rows,key,fmtv,color,ref,W){
+  W=W||700;const H=34*rows.length+20,mx=Math.max(...rows.map(r=>r[key]),ref||0)*1.08||1;
+  let s='<svg viewBox="0 0 '+W+' '+H+'" xmlns="http://www.w3.org/2000/svg"><rect width="'+W+'" height="'+H+'" fill="#fff"/>';
+  rows.forEach((r,i)=>{const y=10+i*34,w=(W-200)*r[key]/mx;
+    s+='<text x="80" y="'+(y+18)+'" font-size="14" text-anchor="end" fill="#333">'+r.label+'</text><rect x="90" y="'+(y+4)+'" width="'+w.toFixed(1)+'" height="20" rx="4" fill="'+color(r)+'"/><text x="'+(96+w).toFixed(1)+'" y="'+(y+19)+'" font-size="13" font-weight="bold" fill="#333">'+fmtv(r[key])+'</text>'});
+  if(ref){const x=90+(W-200)*ref/mx;s+='<line x1="'+x+'" x2="'+x+'" y1="4" y2="'+(H-4)+'" stroke="#c62828" stroke-dasharray="5 5" stroke-width="1.5"/><text x="'+(x+4)+'" y="'+(H-6)+'" font-size="12" fill="#c62828">1인 1기기</text>'}
+  return s+'</svg>';
+}
+function render(){
+  document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.g===region));
+  const rows=all.filter(r=>region==='전체'||r['권역']===region);
+  const S=k=>rows.reduce((a,r)=>a+(+r[k]||0),0);
+  const stu=S('학생 수'),dev=S('기기'),fix=S('수리 중'),old=S('5년 넘은 기기');
+  const per=[...rows].sort((a,b)=>a['1인당']-b['1인당']).map(r=>({label:r['학교명'],v:r['1인당'],r}));
+  const regs=[...new Set(all.map(r=>r['권역']))].map(g=>{const rr=all.filter(r=>r['권역']===g);const d=rr.reduce((a,r)=>a+r['기기'],0),o=rr.reduce((a,r)=>a+(+r['5년 넘은 기기']||0),0);return {label:g,v:d?o/d*100:0}});
+  const cols=['학교명','권역','학생 수','기기','1인당','수리 중','5년 넘은 기기'];
+  const sorted=[...rows].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];return (typeof x==='string'?x.localeCompare(y,'ko'):x-y)*(sortAsc?1:-1)});
+  $('dash').className='';
+  $('dash').innerHTML=
+   '<div class="kpi"><div class="k"><div class="l">학교</div><div class="v">'+rows.length+'개교</div></div>'+
+   '<div class="k"><div class="l">학생 수</div><div class="v">'+fmt(stu)+'명</div></div>'+
+   '<div class="k"><div class="l">태블릿 + 노트북</div><div class="v">'+fmt(dev)+'대</div></div>'+
+   '<div class="k'+(dev/stu<1?' warn':'')+'"><div class="l">1인당 기기</div><div class="v">'+(Math.floor(dev/stu*100)/100).toFixed(2)+'대</div></div>'+
+   '<div class="k"><div class="l">수리 중 · 5년 넘은 기기</div><div class="v">'+fmt(fix)+' · '+fmt(old)+'</div></div></div>'+
+   '<div class="grid"><div class="box"><h2>학교별 1인당 기기 (적은 순)<button data-save="c1">그림으로 저장</button></h2><div id="c1">'+bars(per,'v',v=>(Math.floor(v*100)/100).toFixed(2),p=>p.v<1?'#E8793A':'#2447B8',1)+'</div></div>'+
+   '<div class="box"><h2>권역별 5년 넘은 기기 비율<button data-save="c2">그림으로 저장</button></h2><div id="c2">'+bars(regs,'v',v=>v.toFixed(1)+'%',p=>p.label===region?'#E8793A':'#9AA9D6',0,380)+'</div></div></div>'+
+   '<div class="box"><h2>학교별 표 <span style="font-size:12px;color:#888;font-weight:normal">제목을 누르면 정렬</span></h2><table><tr>'+cols.map(c=>'<th data-k="'+c+'">'+c+(c===sortKey?(sortAsc?' ▲':' ▼'):'')+'</th>').join('')+'</tr>'+
+   sorted.map(r=>'<tr>'+cols.map(c=>c==='1인당'?'<td class="'+(r[c]<1?'low':'')+'">'+(Math.floor(r[c]*100)/100).toFixed(2)+'</td>':'<td>'+(typeof r[c]==='number'?fmt(r[c]):r[c])+'</td>').join('')+'</tr>').join('')+'</table></div>';
+}
+$('dash').onclick=e=>{
+  const th=e.target.closest('th');if(th){const k=th.dataset.k;if(sortKey===k)sortAsc=!sortAsc;else{sortKey=k;sortAsc=true}render();return}
+  const b=e.target.closest('[data-save]');if(b){
+    const svg=document.querySelector('#'+b.dataset.save+' svg'),vb=svg.viewBox.baseVal,img=new Image();
+    img.onload=()=>{const c=document.createElement('canvas');c.width=vb.width*2;c.height=vb.height*2;const g=c.getContext('2d');g.scale(2,2);g.drawImage(img,0,0);
+      const a=document.createElement('a');a.download=b.parentElement.firstChild.textContent.trim()+'.png';a.href=c.toDataURL('image/png');a.click()};
+    img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(new XMLSerializer().serializeToString(svg));
+  }
+};
+</script>
+</body>
+</html>

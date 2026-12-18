@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>제출 기한 계산기</title>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;margin:0;background:#f4f6f9;color:#222}
+.wrap{max-width:880px;margin:30px auto;padding:0 20px}
+h1{font-size:26px;margin:0 0 18px}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:22px 24px;margin-bottom:16px}
+label{font-weight:bold;margin-right:8px}
+input{font-size:17px;padding:8px 10px;border:1px solid #bbb;border-radius:6px}
+input[type=number]{width:90px}
+.row{display:flex;gap:22px;align-items:center;flex-wrap:wrap}
+.quick button{font-size:15px;padding:7px 14px;margin-right:4px;border:1px solid #2447B8;border-radius:16px;background:#fff;color:#2447B8;cursor:pointer}
+.quick button.on{background:#2447B8;color:#fff}
+#result{font-size:40px;font-weight:bold;color:#2447B8;margin:6px 0 4px}
+#dday{display:inline-block;font-size:17px;font-weight:bold;padding:4px 12px;border-radius:14px;background:#e8f0ff;color:#2447B8}
+#dday.late{background:#ffe2e0;color:#c62828}
+#skip{margin-top:12px;color:#555;line-height:1.7}
+#msg{color:#c62828}
+textarea{width:100%;height:110px;font-size:15px;padding:8px;border:1px solid #bbb;border-radius:6px;box-sizing:border-box}
+table{border-collapse:collapse;width:100%;margin-top:12px}
+th,td{border:1px solid #d6d9de;padding:7px 10px;text-align:left}
+th{background:#eef1f6}
+td.late{color:#c62828;font-weight:bold}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>공문 제출 기한 계산기</h1>
+<div class="card">
+  <div class="row">
+    <div><label for="start">시행일</label><input type="date" id="start"></div>
+    <div><label for="days">근무일 수</label><input type="number" id="days" min="1" max="60"></div>
+  </div>
+  <div class="quick" style="margin-top:14px">
+    <button data-d="3">3일</button><button data-d="5">5일</button><button data-d="7">7일</button><button data-d="10">10일</button><button data-d="14">14일</button>
+  </div>
+</div>
+<div class="card">
+  <div id="msg">시행일과 근무일 수를 넣어 주세요.</div>
+  <div id="result"></div>
+  <div><span id="dday" style="display:none"></span></div>
+  <div id="skip"></div>
+</div>
+<div class="card">
+  <label>여러 건 한 번에</label> <span style="color:#666">엑셀에서 '공문 제목 · 시행일 · 근무일 수' 세 칸을 복사해 붙여 넣으세요.</span>
+  <textarea id="bulk" placeholder="2027 학생 스마트 기기 보유 현황 제출	2027-05-12	7"></textarea>
+  <div id="bulkOut"></div>
+</div>
+</div>
+<script>
+// 첨부한 2027년 관공서 공휴일
+const HOLI={'2027-01-01':'신정','2027-02-06':'설날 연휴','2027-02-07':'설날','2027-02-08':'설날 연휴','2027-02-09':'대체공휴일(설날)','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체공휴일(노동절)','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-07-17':'제헌절','2027-07-19':'대체공휴일(제헌절)','2027-08-15':'광복절','2027-08-16':'대체공휴일(광복절)','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일(개천절)','2027-10-09':'한글날','2027-10-11':'대체공휴일(한글날)','2027-12-25':'기독탄신일','2027-12-27':'대체공휴일(기독탄신일)'};
+const W='일월화수목금토';
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.('+W[d.getDay()]+')';
+const isOff=d=>d.getDay()===0||d.getDay()===6||HOLI[key(d)];
+function parse(s){const m=String(s).trim().match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null}
+function deadline(start,n){
+  const d=new Date(start),skipped=[];let c=0;
+  while(c<n){d.setDate(d.getDate()+1);if(isOff(d)){skipped.push(new Date(d))}else c++}
+  return {date:d,skipped};
+}
+function workdaysLeft(to){
+  const t=new Date();t.setHours(0,0,0,0);
+  if(to<t){let c=0;const d=new Date(to);while(d<t){d.setDate(d.getDate()+1);if(!isOff(d))c++}return -c}
+  let c=0;const d=new Date(t);while(d<to){d.setDate(d.getDate()+1);if(!isOff(d))c++}return c;
+}
+function ddayText(n){return n>0?'오늘부터 근무일 '+n+'일 남음':n===0?'오늘이 기한':'기한이 근무일 '+(-n)+'일 지남'}
+function calc(){
+  const s=parse(start.value),n=parseInt(days.value,10);
+  document.querySelectorAll('.quick button').forEach(b=>b.classList.toggle('on',+b.dataset.d===n));
+  const msg=document.getElementById('msg'),res=document.getElementById('result'),sk=document.getElementById('skip'),dd=document.getElementById('dday');
+  if(!s||!n||n<1){msg.textContent=!s?'시행일을 골라 주세요.':'근무일 수를 1 이상 숫자로 넣어 주세요.';res.textContent='';sk.textContent='';dd.style.display='none';return}
+  msg.textContent='';
+  const r=deadline(s,n);
+  res.textContent=fmt(r.date);
+  const left=workdaysLeft(r.date);
+  dd.style.display='inline-block';dd.textContent=ddayText(left);dd.classList.toggle('late',left<0);
+  sk.innerHTML=r.skipped.length?'세지 않은 날 '+r.skipped.length+'일: '+r.skipped.map(d=>fmt(d)+(HOLI[key(d)]?' '+HOLI[key(d)]:'')).join(', '):'사이에 주말·공휴일이 없습니다.';
+}
+start.addEventListener('input',calc);days.addEventListener('input',calc);
+document.querySelectorAll('.quick button').forEach(b=>b.onclick=()=>{days.value=b.dataset.d;calc()});
+document.getElementById('bulk').addEventListener('input',e=>{
+  const lines=e.target.value.split('\n').map(l=>l.split('\t')).filter(c=>c.length>=3&&c[0].trim());
+  if(!lines.length){bulkOut.innerHTML='';return}
+  let h='<table><tr><th>공문 제목</th><th>시행일</th><th>근무일</th><th>제출 기한</th><th>남은 날</th></tr>';
+  for(const c of lines){
+    const s=parse(c[1]),n=parseInt(c[2],10);
+    if(!s||!n){h+='<tr><td>'+c[0]+'</td><td colspan="4" class="late">시행일이나 근무일 수를 읽지 못했습니다</td></tr>';continue}
+    const r=deadline(s,n),left=workdaysLeft(r.date);
+    h+='<tr><td>'+c[0]+'</td><td>'+fmt(s)+'</td><td>'+n+'일</td><td><b>'+fmt(r.date)+'</b></td><td class="'+(left<0?'late':'')+'">'+ddayText(left)+'</td></tr>';
+  }
+  bulkOut.innerHTML=h+'</table>';
+});
+</script>
+</body>
+</html>

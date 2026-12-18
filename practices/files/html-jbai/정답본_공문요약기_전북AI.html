@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>공문 요약기 · 전북AI</title>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;margin:0;background:#f4f6f9;color:#222}
+.wrap{max-width:980px;margin:24px auto;padding:0 20px}
+h1{font-size:25px;margin:0 0 14px}
+.box{background:#fff;border:1px solid #dde2ea;border-radius:12px;padding:16px 20px;margin-bottom:14px}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+input[type=password],input[type=text]{font-size:15px;padding:8px 10px;border:1px solid #bbb;border-radius:6px}
+#key{width:340px}#model{width:160px}
+textarea{width:100%;height:200px;font:14px 'Malgun Gothic';padding:10px;box-sizing:border-box;border:1px solid #bbb;border-radius:6px}
+button{font-size:15px;padding:9px 16px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer}
+button.main{background:#2447B8;border-color:#2447B8;color:#fff}
+button:disabled{opacity:.5;cursor:default}
+.modes button{border-radius:16px;padding:6px 14px;font-size:14px}
+.modes button.on{background:#2447B8;border-color:#2447B8;color:#fff}
+.hint{color:#666;font-size:13px}
+#status{color:#555}
+#status.err{color:#c62828}
+table{width:100%;border-collapse:collapse;margin-top:6px}
+th,td{border:1px solid #dde2ea;padding:9px 10px;vertical-align:top;text-align:left}
+th{background:#eef1f6;width:24%}
+td{white-space:pre-wrap;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>공문 요약기 <span style="font-size:15px;color:#888">전북AI</span></h1>
+<div class="box">
+  <div class="row"><label>API 키 <input type="password" id="key" placeholder="전북AI에서 만든 내 API 키" autocomplete="off"></label>
+    <label>모델 <input type="text" id="model" value="gpt-6-luna"></label>
+    <label><input type="checkbox" id="remember"> 이 컴퓨터에 키 기억</label></div>
+  <div class="hint" style="margin-top:6px">키는 이 화면 안에만 있고 파일에 적히지 않습니다. 공용 PC에서는 '기억'을 켜지 마세요.</div>
+</div>
+<div class="box">
+  <div class="row modes" id="modes" style="margin-bottom:10px">요약 방식
+    <button data-m="three" class="on">세 줄 요약</button><button data-m="todo">할 일 · 기한만</button><button data-m="report">보고용 개조식</button></div>
+  <textarea id="src" placeholder="공문 내용을 붙여 넣으세요. 여러 건이면 사이에 ==== 줄을 넣으세요."></textarea>
+  <div class="row" style="margin-top:10px"><button class="main" id="go">요약하기</button><span id="status"></span></div>
+</div>
+<div class="box" id="outBox" style="display:none"><table id="out"></table>
+  <div class="row" style="margin-top:10px"><button id="copy">표 내용 복사</button></div></div>
+</div>
+<script>
+const URL_='https://api.baze.co/v1/gateway/chat/completions/';
+const $=id=>document.getElementById(id);
+const MODES={
+  three:'다음 공문을 세 줄로 요약하세요. 각 줄은 한 문장, 명사로 끝맺고, 날짜와 숫자는 그대로 적으세요.',
+  todo:'다음 공문에서 받는 학교가 해야 할 일과 기한만 뽑으세요. "· 할 일 — 기한" 형식으로 줄마다 하나씩, 기한이 없으면 "기한 없음"이라고 적으세요.',
+  report:'다음 공문을 상급자 보고용 개조식으로 정리하세요. "○ 제목 / ○ 핵심 / ○ 할 일 / ○ 기한" 네 줄, 각 줄은 짧게 명사로 끝맺으세요.'
+};
+let mode='three';
+try{const k=localStorage.getItem('jbai_key');if(k){$('key').value=k;$('remember').checked=true}}catch(e){}
+$('remember').onchange=()=>{try{if($('remember').checked)localStorage.setItem('jbai_key',$('key').value);else localStorage.removeItem('jbai_key')}catch(e){}};
+$('key').oninput=()=>{if($('remember').checked)try{localStorage.setItem('jbai_key',$('key').value)}catch(e){}};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.m;document.querySelectorAll('#modes button').forEach(x=>x.classList.toggle('on',x===b))};
+async function ask(text){
+  const r=await fetch(URL_,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+$('key').value.trim()},
+    body:JSON.stringify({model:$('model').value.trim(),messages:[{role:'system',content:'당신은 교육청 공문을 정리하는 도우미입니다. 공문에 없는 내용은 지어내지 않습니다.'},{role:'user',content:MODES[mode]+'\n\n'+text}]})});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const m=(j.error&&(j.error.message||j.error))||j.detail||j.message||('HTTP '+r.status);throw new Error(r.status===401?'API 키가 맞지 않습니다. 키를 다시 확인해 주세요.':r.status===402||/credit|크레딧/i.test(m)?'크레딧이 부족합니다.':String(m))}
+  return (j.choices&&j.choices[0]&&j.choices[0].message&&j.choices[0].message.content||'').trim();
+}
+const titleOf=t=>{const m=t.match(/제목\s*[:：]\s*(.+)/);return m?m[1].trim():t.trim().split('\n')[0].slice(0,40)};
+$('go').onclick=async()=>{
+  const st=$('status');st.className='';
+  if(!$('key').value.trim()){st.className='err';st.textContent='API 키를 넣어 주세요.';return}
+  const docs=$('src').value.split(/^\s*=+.*=+\s*$/m).map(s=>s.trim()).filter(Boolean);
+  if(!docs.length){st.className='err';st.textContent='공문 내용을 붙여 넣어 주세요.';return}
+  $('go').disabled=true;$('outBox').style.display='block';
+  $('out').innerHTML=docs.map((d,i)=>'<tr><th>'+titleOf(d).replace(/</g,'&lt;')+'</th><td id="r'+i+'">요약하는 중…</td></tr>').join('');
+  let fail=0;
+  for(let i=0;i<docs.length;i++){
+    st.textContent=(i+1)+' / '+docs.length+' 요약하는 중…';
+    try{$('r'+i).textContent=await ask(docs[i])}catch(e){fail++;$('r'+i).textContent='실패: '+e.message;$('r'+i).style.color='#c62828'}
+  }
+  st.textContent=fail?('끝. 실패 '+fail+'건'):'끝. '+docs.length+'건 요약';
+  $('go').disabled=false;
+};
+$('copy').onclick=()=>{const t=[...document.querySelectorAll('#out tr')].map(r=>r.children[0].textContent+'\n'+r.children[1].textContent).join('\n\n');navigator.clipboard.writeText(t)};
+</script>
+</body>
+</html>

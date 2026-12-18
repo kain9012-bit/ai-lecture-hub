@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>회신 엑셀 합치기</title>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<style>
+body{font-family:'Malgun Gothic',sans-serif;margin:30px;background:#f6f7f9;color:#222}
+h1{margin:0 0 18px}
+.bar{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+button{padding:10px 18px;font-size:15px;border:1px solid #bbb;border-radius:8px;background:#fff;cursor:pointer}
+button.main{background:#2447B8;border-color:#2447B8;color:#fff}
+#folder{font-size:15px;color:#555}
+#drop{border:3px dashed #8aa;border-radius:12px;padding:30px;text-align:center;background:#fff;font-size:17px}
+#drop.over{background:#eef6ff}
+table{border-collapse:collapse;margin-top:20px;background:#fff}
+th,td{border:1px solid #ccc;padding:6px 12px;text-align:right}
+th{background:#e9eef5} td:first-child{text-align:left}
+tr.total td{font-weight:bold;background:#f0f0f0}
+tr.check td{background:#fff3a8}
+td.bad{background:#ffb3b3}
+#err{margin-top:14px;color:#b00}
+#miss{margin-top:14px;padding:12px 16px;border-radius:8px;background:#fff;border:1px solid #e0b0b0;display:none}
+#miss b{color:#b00}
+</style>
+</head>
+<body>
+<h1>학교별 회신 엑셀 합치기</h1>
+<div class="bar">
+  <button class="main" id="pick">회신 폴더 정하기</button>
+  <button id="reload" disabled>새로고침</button>
+  <span id="folder">폴더를 정하면, 새 파일이 들어온 뒤 새로고침만 누르면 됩니다.</span>
+</div>
+<div id="drop">또는 회신 엑셀 파일을 여기에 끌어다 놓으세요 (여러 개 가능)</div>
+<div class="bar" style="margin-top:14px">
+  <button id="listBtn">전체 학교 명단 넣기</button><input type="file" id="listFile" accept=".xlsx,.xls" hidden>
+  <span id="listInfo"></span>
+</div>
+<div id="out"></div>
+<div id="miss"></div>
+<div id="err"></div>
+<button id="dl" style="display:none">합친 표 엑셀로 내려받기</button>
+<script>
+const COLS=['학교명','학생 수','태블릿','노트북','수리 중'];
+let rows=[], fails=[], names=null, dir=null;
+const $=id=>document.getElementById(id);
+
+/* 폴더를 기억해 두는 곳 (브라우저 안) */
+function db(){return new Promise((ok,no)=>{const r=indexedDB.open('회신합치기',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
+async function save(h){const d=await db();d.transaction('k','readwrite').objectStore('k').put(h,'dir')}
+async function load(){const d=await db();return new Promise(ok=>{const q=d.transaction('k').objectStore('k').get('dir');q.onsuccess=()=>ok(q.result);q.onerror=()=>ok(null)})}
+
+async function readFiles(files){
+  rows=[];fails=[];
+  for(const f of files){
+    try{
+      const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+      const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+      const hi=data.findIndex(r=>r.some(c=>String(c).trim()==='학교명'));
+      if(hi<0) throw new Error('제목 줄 없음');
+      const head=data[hi].map(c=>String(c).trim());
+      const same=head.length>=COLS.length && COLS.every((c,i)=>head[i]===c) && head.filter(Boolean).length===COLS.length;
+      const body=data.slice(hi+1).filter(r=>r.some(c=>c!==''));
+      if(!same){const nm=(body.find(r=>String(r[0]).trim())||[])[0]||f.name.replace(/\.xlsx?$/i,'');rows.push({file:f.name,check:true,vals:[nm,'','','','']});continue}
+      for(const r of body) rows.push({file:f.name,vals:COLS.map((c,i)=>r[i])});
+    }catch(err){fails.push(f.name)}
+  }
+  render();
+}
+async function readDir(){
+  if(!dir) return;
+  if((await dir.queryPermission({mode:'read'}))!=='granted' && (await dir.requestPermission({mode:'read'}))!=='granted'){$('folder').textContent='폴더를 볼 수 있게 허용해 주세요.';return}
+  const files=[];
+  for await(const e of dir.values()) if(e.kind==='file' && /\.xlsx?$/i.test(e.name) && !e.name.startsWith('~$')) files.push(await e.getFile());
+  files.sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+  await readFiles(files);
+  $('folder').textContent='📁 '+dir.name+' · 파일 '+files.length+'개 · '+new Date().toLocaleTimeString('ko-KR')+' 기준';
+}
+$('pick').onclick=async()=>{
+  if(!window.showDirectoryPicker){alert('폴더 정하기는 크롬·엣지에서만 됩니다.');return}
+  try{dir=await showDirectoryPicker({mode:'read'});try{await save(dir)}catch(e){}$('reload').disabled=false;await readDir()}catch(e){}
+};
+$('reload').onclick=readDir;
+load().then(h=>{if(h){dir=h;$('reload').disabled=false;$('folder').textContent='📁 '+h.name+' · 새로고침을 누르면 다시 읽습니다.'}}).catch(()=>{});
+
+const drop=$('drop');
+drop.addEventListener('dragover',e=>{e.preventDefault();drop.classList.add('over')});
+drop.addEventListener('dragleave',()=>drop.classList.remove('over'));
+drop.addEventListener('drop',e=>{e.preventDefault();drop.classList.remove('over');readFiles([...e.dataTransfer.files])});
+
+/* 전체 학교 명단 */
+$('listBtn').onclick=()=>$('listFile').click();
+$('listFile').onchange=async e=>{
+  const f=e.target.files[0]; if(!f) return;
+  const wb=XLSX.read(await f.arrayBuffer(),{type:'array'});
+  const data=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:''});
+  const hi=data.findIndex(r=>r.some(c=>String(c).trim()==='학교명'));
+  const ci=hi<0?0:data[hi].findIndex(c=>String(c).trim()==='학교명');
+  names=data.slice(hi+1).map(r=>String(r[ci]).trim()).filter(Boolean);
+  $('listInfo').textContent=f.name+' · '+names.length+'개 학교';
+  render();
+};
+
+function render(){
+  if(!rows.length && !fails.length){$('out').innerHTML='';showMiss();return}
+  let h='<table><tr>'+COLS.map(c=>'<th>'+c+'</th>').join('')+'<th>비고</th></tr>';
+  const sum=[0,0,0,0];
+  for(const r of rows){
+    h+='<tr class="'+(r.check?'check':'')+'">';
+    r.vals.forEach((v,i)=>{
+      let bad=false;
+      if(i>0&&!r.check){ if(typeof v==='number') sum[i-1]+=v; else if(String(v).trim()!==''&&isNaN(Number(v))) bad=true; else sum[i-1]+=Number(v)||0;}
+      h+='<td class="'+(bad?'bad':'')+'">'+v+'</td>';
+    });
+    h+='<td>'+(r.check?'확인 필요':'')+'</td></tr>';
+  }
+  h+='<tr class="total"><td>합계</td>'+sum.map(s=>'<td>'+s.toLocaleString()+'</td>').join('')+'<td></td></tr></table>';
+  $('out').innerHTML=h;
+  $('err').innerHTML=fails.length?'읽지 못한 파일: '+fails.join(', '):'';
+  $('dl').style.display='inline-block';
+  window._sum=sum;
+  showMiss();
+}
+function showMiss(){
+  const m=$('miss');
+  if(!names||!rows.length){m.style.display='none';return}
+  const got=new Set(rows.map(r=>String(r.vals[0]).trim()));
+  const miss=names.filter(n=>!got.has(n));
+  m.style.display='block';
+  m.innerHTML=miss.length?'<b>미회신 '+miss.length+'개 학교</b> · '+miss.join(', '):'명단의 모든 학교가 회신했습니다.';
+}
+$('dl').onclick=()=>{
+  const aoa=[COLS.concat('비고')].concat(rows.map(r=>r.vals.concat(r.check?'확인 필요':''))).concat([['합계'].concat(window._sum)]);
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(aoa),'합계');
+  XLSX.writeFile(wb,'학교별_합계.xlsx');
+};
+</script>
+</body>
+</html>

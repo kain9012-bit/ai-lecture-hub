@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>설문 응답이 오면 메일로 알려 줍니다 · 바이브코딩 실습자료</title>
+<!-- → / Space / 화면 누르기: 다음 장 · ← / 화면 왼쪽 누르기: 앞 장 · 주소 끝 #5 : 5장에서 열기 -->
+<style>@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+:root{
+  --paper:#FAFAF8; --galley:#EFEFEC; --night:#0B0B0C; --night-2:#19191B; --night-rule:#2E2E31;
+  --ink:#0B0B0C; --ink-2:#4B4B4B; --mute:#8B8B8B; --rule:#E2E2DE; --rule-2:#EDEDEA;
+  --acc:#E8572A; --acc-deep:#C72E0F; --acc-soft:#FDECE5;
+  --f:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;
+  --r:18px; --ease:cubic-bezier(.2,.7,.2,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:#111;overflow:hidden;font-family:var(--f)}
+.deck{position:absolute;left:50%;top:50%;width:1600px;height:900px;transform:translate(-50%,-50%) scale(var(--scale,1));transform-origin:50% 50%;overflow:hidden}
+.slide{position:absolute;inset:0;overflow:hidden;opacity:0;visibility:hidden;transition:opacity .35s var(--ease),visibility 0s linear .35s;
+  background:var(--paper);color:var(--ink);letter-spacing:-.02em;word-break:keep-all;overflow-wrap:break-word;-webkit-font-smoothing:antialiased}
+.slide.on{opacity:1;visibility:visible;transition:opacity .35s var(--ease),visibility 0s}
+.slide.night{background:var(--night);color:#fff;--ink:#fff;--ink-2:#A3A3A3;--mute:#8A8A8A;--rule:var(--night-rule)}
+.slide.galley{background:var(--galley)}
+b,strong{font-weight:800}
+.slide em{font-style:normal;color:var(--acc)}
+a{color:inherit}
+
+/* 등장: .rv 를 차례로 */
+.slide .rv{opacity:0;transform:translateY(18px)}
+.slide.on .rv{animation:rv .6s var(--ease) both;animation-delay:calc(var(--i,0) * 90ms + 120ms)}
+@keyframes rv{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.slide.on .grow{animation:grow .9s var(--ease) both;animation-delay:calc(var(--i,0) * 90ms + 300ms)}
+@keyframes grow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+
+/* 머리 */
+.kick{position:absolute;left:80px;top:40px;display:inline-flex;align-items:center;gap:9px;height:40px;padding:0 20px;border-radius:999px;background:var(--ink);color:var(--paper);font:700 16px/1 var(--f);letter-spacing:-.01em}
+.night .kick{background:#fff;color:#0B0B0C}
+.kick::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--acc)}
+.h1{position:absolute;left:80px;right:80px;top:104px;margin:0;font:800 48px/1.28 var(--f);letter-spacing:-.045em}
+.h1 .sm{display:block;font-size:22px;font-weight:600;color:var(--ink-2);letter-spacing:-.02em;margin-top:12px}
+.bd{position:absolute;left:80px;right:80px;top:232px;bottom:108px;display:flex;gap:28px}
+.bd.col{flex-direction:column}
+.bd.mid{align-items:center}
+.foot{position:absolute;left:80px;right:80px;bottom:112px;font:600 21px/1.5 var(--f);color:var(--ink-2)}
+.foot b{color:var(--ink)}
+
+/* 쪽 바닥 · 탭 */
+.meta{position:absolute;left:80px;right:80px;bottom:34px;display:flex;justify-content:space-between;font:600 13px/1 var(--f);color:#A8A8A4;pointer-events:none}
+.night .meta{color:#5E5E60}
+.tabs{position:absolute;right:80px;top:48px;display:flex;gap:4px;font:700 14px/1 var(--f);z-index:5}
+.tabs a{padding:8px 13px;border-radius:999px;color:#A8A8A4;text-decoration:none;cursor:pointer}
+.tabs a:hover{color:var(--ink)}
+.tabs a.cur{background:var(--acc);color:#fff}
+.night .tabs a{color:#6A6A6C}
+.night .tabs a.cur{color:#fff}
+.bar{position:fixed;left:0;bottom:0;height:5px;background:var(--acc);transition:width .35s var(--ease);z-index:20}
+.nav{position:fixed;right:22px;bottom:20px;display:flex;gap:8px;z-index:20}
+.nav button{width:44px;height:44px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font:700 18px/1 var(--f);cursor:pointer}
+.nav button:hover{background:var(--acc)}
+.home{position:fixed;left:22px;bottom:20px;z-index:20;height:44px;display:flex;align-items:center;padding:0 18px;border-radius:999px;background:rgba(255,255,255,.12);color:#fff;font:700 14px/1 var(--f);text-decoration:none}
+.home:hover{background:var(--acc)}
+
+/* 카드 */
+.card{background:#fff;border:1px solid var(--rule);border-radius:var(--r);padding:30px 32px;box-shadow:0 18px 40px -30px rgba(0,0,0,.35)}
+.night .card{background:var(--night-2);border-color:var(--night-rule);box-shadow:none}
+.card.hot{border:2px solid var(--acc);background:#FFFBF8}
+.grid{display:grid;gap:24px;width:100%}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+.card h3{margin:0 0 12px;font:800 27px/1.35 var(--f);letter-spacing:-.035em}
+.card p{margin:0;font:500 20px/1.6 var(--f);color:var(--ink-2)}
+.card p b{color:var(--ink)}
+.lab{display:inline-block;margin-bottom:14px;font:800 15px/1 var(--f);color:var(--acc);letter-spacing:.02em}
+
+/* 표지 */
+.cv-tag{position:absolute;left:120px;top:150px;display:flex;gap:10px}
+.pill{display:inline-flex;align-items:center;height:38px;padding:0 18px;border-radius:999px;border:1.5px solid #3A3A3D;font:700 16px/1 var(--f);color:#D0D0D0}
+.pill.o{border-color:var(--acc);color:var(--acc)}
+.cv-h{position:absolute;left:120px;top:226px;width:860px;margin:0;font:900 78px/1.16 var(--f);letter-spacing:-.06em}
+.cv-s{position:absolute;left:120px;top:510px;width:820px;margin:0;font:600 26px/1.55 var(--f);color:#B5B5B5}
+.cv-lv{position:absolute;right:120px;top:170px;text-align:right}
+.cv-lv .n{font:900 260px/1 var(--f);letter-spacing:-.06em;color:var(--acc)}
+.cv-lv .s{margin-top:8px;font:400 40px/1 var(--f);letter-spacing:6px;color:#3A3A3D}
+.cv-lv .s i{font-style:normal;color:var(--acc)}
+.cv-lv .c{margin-top:14px;font:700 16px/1 var(--f);color:#8A8A8A;letter-spacing:.04em}
+.cv-dl{position:absolute;left:120px;right:120px;bottom:120px;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:1px solid #2E2E31;margin:0;padding-top:26px}
+.cv-dl div{padding-right:24px}
+.cv-dl dt{font:700 15px/1 var(--f);color:#8A8A8A;margin-bottom:12px}
+.cv-dl dd{margin:0;font:700 22px/1.4 var(--f);color:#fff}
+
+/* 상황: 파일 목록 + 장면 */
+.files{flex:0 0 560px;padding:22px 26px}
+.files .fh{font:800 15px/1 var(--f);color:var(--mute);margin-bottom:12px}
+.files li{display:flex;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid var(--rule-2);font:600 18px/1.3 var(--f);color:var(--ink-2);list-style:none}
+.files ul{margin:0;padding:0}
+.files li i{flex:0 0 22px;height:26px;border-radius:4px;background:#1E7A47;position:relative}
+.files li i::after{content:"X";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 12px/1 var(--f);font-style:normal}
+.files li.more{color:var(--mute);border:0}
+.files li.more i{background:var(--rule)}
+.files li.more i::after{content:""}
+.scene{flex:1;display:flex;flex-direction:column;justify-content:center;gap:0;padding-left:10px}
+.scene .s{display:grid;grid-template-columns:64px 1fr;gap:0 18px;position:relative;padding-bottom:30px}
+.scene .s:last-child{padding-bottom:0}
+.scene .s::before{content:"";position:absolute;left:21px;top:44px;bottom:6px;width:2px;background:var(--rule)}
+.scene .s:last-child::before{display:none}
+.scene .no{width:44px;height:44px;border-radius:50%;background:#fff;border:2px solid var(--ink);display:grid;place-items:center;font:800 17px/1 var(--f)}
+.scene .s.hot .no{background:var(--acc);border-color:var(--acc);color:#fff}
+.scene h4{margin:6px 0 6px;font:800 25px/1.3 var(--f);letter-spacing:-.03em}
+.scene p{margin:0;font:500 19px/1.55 var(--f);color:var(--ink-2)}
+.scene .s.hot h4{color:var(--acc-deep)}
+
+/* 큰 숫자 */
+.big .n{font:900 96px/1 var(--f);letter-spacing:-.05em;color:var(--acc);margin-bottom:22px}
+.big .n small{font-size:40px;letter-spacing:-.02em;margin-left:4px}
+.big h3{font-size:26px}
+
+/* 까닭 */
+.ok{display:grid;grid-template-columns:52px 1fr;gap:0 20px;align-items:start}
+.ok .ic{width:52px;height:52px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:800 24px/1 var(--f)}
+.ok h3{margin-top:8px}
+.x .v{display:inline-flex;align-items:center;gap:8px;margin-bottom:18px;font:800 15px/1 var(--f);color:var(--mute)}
+.x .v::before{content:"✕";width:28px;height:28px;border-radius:50%;background:var(--rule-2);display:grid;place-items:center;color:var(--ink-2);font-size:13px}
+.x.care .v{color:var(--acc-deep)}.x.care .v::before{content:"!";background:var(--acc-soft);color:var(--acc-deep);font-weight:900}
+.x .fit{margin-top:20px;padding-top:18px;border-top:1px dashed var(--rule);font:700 18px/1.5 var(--f);color:var(--ink)}
+.x .fit span{color:var(--mute);font-weight:600;margin-right:8px}
+
+/* 흐름 */
+.flow{display:flex;align-items:stretch;width:100%;gap:0}
+.flow .st{flex:1;padding:30px 28px 32px;display:flex;flex-direction:column}
+.flow .st .em{font-size:44px;line-height:1;margin-bottom:22px}
+.flow .st h3{font-size:26px}
+.flow .st.me{background:var(--night);border-color:var(--night);color:#fff;--ink-2:#B9B9B9}
+.flow .st.me h3{color:#fff}
+.flow .st.me .lab{color:var(--acc)}
+.flow .ar{flex:0 0 52px;display:grid;place-items:center;color:var(--acc);font:800 30px/1 var(--f)}
+
+/* 과제 */
+.shot{flex:0 0 720px;padding:16px;display:flex;flex-direction:column}
+.shot img{display:block;width:100%;border-radius:10px;border:1px solid var(--rule-2)}
+.shot .cap{margin-top:12px;font:600 15px/1.4 var(--f);color:var(--mute);text-align:center}
+.chk{flex:1;padding:30px 32px}
+.chk h3{font-size:24px;margin-bottom:10px}
+.chk ul{margin:0;padding:0;list-style:none}
+.chk li{display:grid;grid-template-columns:34px 1fr;gap:14px;align-items:center;padding:15px 0;border-bottom:1px solid var(--rule-2);font:600 19px/1.45 var(--f);color:var(--ink-2);cursor:pointer;user-select:none}
+.chk li:last-child{border:0}
+.chk li i{width:30px;height:30px;border-radius:9px;border:2px solid #C8C8C4;display:grid;place-items:center;color:transparent;font:800 16px/1 var(--f);font-style:normal;transition:.15s}
+.chk li.on i{background:var(--acc);border-color:var(--acc);color:#fff}
+.chk li.on{color:var(--ink)}
+.chk li b{color:var(--ink)}
+
+/* 요청문 */
+.sheet{flex:1;display:flex;flex-direction:column;padding:0;overflow:hidden;min-width:0}
+.sheet .ph{display:flex;align-items:center;justify-content:space-between;padding:14px 18px 14px 26px;border-bottom:1px solid var(--rule-2);font:700 15px/1 var(--f);color:var(--ink-2)}
+.sheet pre{margin:0;padding:22px 28px 26px;font:500 19px/1.72 var(--f);color:var(--ink);white-space:pre-wrap;word-break:keep-all;letter-spacing:-.02em;flex:1;overflow:auto;cursor:text;user-select:text}
+.sheet pre b{color:var(--acc-deep);font-weight:800}
+.copy{height:38px;padding:0 18px;border-radius:999px;border:0;background:var(--ink);color:var(--paper);font:700 15px/1 var(--f);cursor:pointer}
+.copy.done{background:var(--acc);color:#fff}
+.side{flex:0 0 430px;display:flex;flex-direction:column;gap:20px}
+.att{padding:26px 28px}
+.att .fl{display:flex;align-items:center;gap:12px;margin:4px 0 16px;padding:14px 16px;border-radius:12px;background:var(--galley);font:700 17px/1.35 var(--f)}
+.att .fl i{flex:0 0 26px;height:30px;border-radius:5px;background:#1E7A47;position:relative}
+.att .fl i::after{content:"X";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 13px/1 var(--f);font-style:normal}
+.att p{font-size:18px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;height:58px;border-radius:14px;background:var(--acc);color:#fff;text-decoration:none;font:800 18px/1 var(--f)}
+.btn:hover{background:var(--acc-deep)}
+.btn.dark{background:var(--ink);color:var(--paper)}
+.btn.ghost{background:transparent;border:1.5px solid var(--rule);color:var(--ink)}
+.night .btn.ghost{border-color:#3A3A3D;color:#fff}
+
+/* 따라 하기 */
+.step{display:flex;flex-direction:column;padding:30px 30px 28px}
+.step .num{font:900 54px/1 var(--f);color:var(--acc);letter-spacing:-.04em;margin-bottom:20px}
+.step h3{font-size:26px;min-height:70px}
+.step p{font-size:19px}
+.step .why{margin-top:auto;padding:16px 18px;border-radius:12px;background:var(--acc-soft);font:600 17px/1.55 var(--f);color:#7A3A1E}
+.step .why .wl{display:block;font:800 14px/1 var(--f);color:var(--acc-deep);margin-bottom:8px}
+.step .why.none{visibility:hidden}
+
+/* 막힐 때 */
+.faq h3{display:flex;gap:12px;align-items:flex-start;font-size:24px}
+.faq h3::before{content:"?";flex:0 0 34px;height:34px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font:800 17px/1 var(--f);margin-top:-1px}
+.faq p{font-size:18.5px;padding-left:46px}
+
+/* 더 해 보기: 결과 그림 */
+.res{flex:0 0 470px;padding:16px;display:flex;flex-direction:column;justify-content:center}
+.res img{width:100%;border-radius:10px;border:1px solid var(--rule-2)}
+.res .cap{margin-top:12px;font:600 15px/1.4 var(--f);color:var(--mute);text-align:center}
+.res.note{padding:30px 32px;justify-content:flex-start}
+
+/* 마무리 */
+.end-h{position:absolute;left:120px;top:200px;width:900px;margin:0;font:900 72px/1.18 var(--f);letter-spacing:-.06em}
+.end-p{position:absolute;left:120px;top:400px;width:820px;margin:0;font:600 24px/1.6 var(--f);color:#B5B5B5}
+.end-b{position:absolute;left:120px;right:120px;bottom:130px;display:grid;grid-template-columns:repeat(3,1fr);gap:20px}
+.end-b .btn{height:84px;font-size:21px;border-radius:18px;flex-direction:column;gap:8px}
+.end-b .btn small{font:600 14px/1 var(--f);opacity:.75}
+.end-b .btn.off{opacity:.35;pointer-events:none}
+
+/* 도구 고르기 */
+.tool .em{font-size:50px;line-height:1;margin-bottom:18px}
+.tool h3{font-size:30px;margin-bottom:6px}
+.tool .who{font:700 18px/1.4 var(--f);color:var(--acc);margin-bottom:24px}
+.tool dl{margin:0;border-top:1px solid var(--rule-2)}
+.tool dt{margin-top:18px;font:800 14px/1 var(--f);color:var(--mute)}
+.tool dd{margin:8px 0 0;font:600 19px/1.5 var(--f);color:var(--ink)}
+.tool dd.no{color:var(--ink-2)}
+.tree{width:100%;display:grid;grid-template-columns:1fr 60px 1fr 60px 1fr;align-items:stretch}
+.tree .q{padding:30px 30px 28px}
+.tree .q .lab{margin-bottom:16px}
+.tree .q h3{font-size:27px}
+.tree .yes{margin-top:24px;display:flex;align-items:center;gap:10px;padding:16px 18px;border-radius:12px;background:var(--night);color:#fff;font:800 20px/1.3 var(--f)}
+.tree .yes span{color:var(--acc)}
+.tree .no2{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--mute);font:800 15px/1 var(--f)}
+.tree .no2 b{font-size:30px;color:var(--acc)}
+.tree .last{display:flex;flex-direction:column;justify-content:center;background:var(--acc);border-color:var(--acc);color:#fff;--ink-2:#FFE3D8}
+.tree .last h3{color:#fff}
+.tree .last .lab{color:#fff;opacity:.85}
+.tree .last .yes{background:#fff;color:var(--ink)}
+.same{width:100%;display:flex;flex-direction:column;gap:18px}
+.same .row{display:grid;grid-template-columns:300px 1fr;align-items:center;padding:28px 34px}
+.same .row h3{margin:0;display:flex;align-items:center;gap:14px;font-size:26px}
+.same .row h3 span{font-size:34px}
+.same .row p{font-size:21px}
+.key-h{position:absolute;left:120px;right:120px;top:300px;margin:0;font:900 76px/1.2 var(--f);letter-spacing:-.06em}
+.key-p{position:absolute;left:120px;right:120px;top:520px;margin:0;font:600 26px/1.6 var(--f);color:#B5B5B5}
+.lv{width:100%;display:grid;grid-template-columns:repeat(5,1fr);gap:0;align-self:center}
+.lv div{padding:0 26px 0 0}
+.lv .s{font:400 30px/1 var(--f);letter-spacing:3px;color:var(--rule);margin-bottom:18px}
+.lv .s i{font-style:normal;color:var(--acc)}
+.lv .bar2{height:8px;border-radius:4px;background:var(--rule-2);margin-bottom:22px;overflow:hidden}
+.lv .bar2 span{display:block;height:100%;background:var(--acc);transform-origin:0 50%}
+.lv h3{margin:0 0 10px;font:800 25px/1.35 var(--f)}
+.lv p{margin:0;font:500 18px/1.55 var(--f);color:var(--ink-2)}
+.list{width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px 24px;align-content:start}
+.list.c3{grid-template-columns:repeat(3,1fr)}
+.it{display:grid;grid-template-columns:76px 1fr;gap:18px;align-items:center;padding:18px 22px;border-radius:16px;background:#fff;border:1px solid var(--rule);text-decoration:none;color:var(--ink)}
+a.it:hover{border-color:var(--acc);box-shadow:0 14px 30px -22px rgba(232,87,42,.8)}
+.it .l{height:64px;border-radius:12px;background:var(--night);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.it .l b{font:900 24px/1 var(--f);color:#fff}
+.it .l span{font:700 11px/1 var(--f);color:var(--acc);letter-spacing:1px}
+.it h4{margin:0 0 6px;font:800 21px/1.35 var(--f);letter-spacing:-.03em}
+.it p{margin:0;font:500 16px/1.45 var(--f);color:var(--ink-2)}
+.it.off{opacity:.5}
+.it.off h4::after{content:"만드는 중";margin-left:10px;padding:3px 8px;border-radius:6px;background:var(--rule-2);font:700 12px/1 var(--f);color:var(--mute);vertical-align:3px}
+
+
+/* ── 조정: 큰 글씨 · 내용 높이 카드 · 아래 띠 ── */
+.slide h1,.slide h2,.slide h3,.slide h4{text-wrap:balance}
+.slide p,.slide dd,.slide li{text-wrap:pretty}
+.bd{align-items:flex-start;top:250px}
+.bd>.grid{align-content:start}
+.bd.col{align-items:stretch}
+.bd .foot{position:static;margin:34px 0 0}
+.card{padding:34px 36px}
+.cv{top:190px}
+.card h3{font-size:30px}
+.card p{font-size:22px}
+.big .n{font-size:110px}
+.big h3{font-size:29px}
+.ok{grid-template-columns:60px 1fr}
+.ok .ic{width:60px;height:60px;font-size:27px}
+.x h3{font-size:30px}
+.x .fit{font-size:20px}
+.flow .st h3{font-size:29px}
+.flow .st p{font-size:21px}
+.flow .st.me{--ink:#fff}
+.scene h4{font-size:29px}
+.scene p{font-size:21px}
+.scene .s{padding-bottom:34px}
+.files{flex-basis:600px;align-self:center;display:flex;flex-direction:column;justify-content:center}
+.files li{font-size:20px;padding:11px 0}
+.files .fh{font-size:16px}
+.chk{align-self:stretch;display:flex;flex-direction:column;justify-content:center;padding:34px 36px}
+.chk h3{font-size:27px}
+.chk li{font-size:22px;padding:19px 0;grid-template-columns:38px 1fr}
+.chk li i{width:34px;height:34px}
+.sheet{align-self:stretch}
+.sheet pre{font-size:21px;line-height:1.8;padding:26px 32px}
+.sheet .ph{font-size:16px}
+.side{align-self:stretch;justify-content:center}
+.att .fl{font-size:19px}
+.att p{font-size:20px}
+.btn{height:64px;font-size:19px}
+.step{padding:34px 32px 30px;align-self:stretch}
+.step .num{font-size:62px}
+.step h3{font-size:30px;min-height:0}
+.step p{font-size:21.5px;margin-bottom:26px}
+.step .why{font-size:19px;padding:18px 20px}
+.step .why .wl{font-size:15px}
+.grid.g3:has(.step){align-items:stretch}
+.faq{padding:32px 34px}
+.faq h3{font-size:28px}
+.faq h3::before{flex-basis:38px;height:38px;font-size:19px}
+.faq p{font-size:21px;padding-left:50px}
+.tool h3{font-size:32px}
+.tool .who{font-size:20px}
+.tool dt{font-size:16px;margin-top:22px}
+.tool dd{font-size:22px}
+.tree .q h3{font-size:29px}
+.tree .yes{font-size:22px}
+.same .row p{font-size:23px}
+.same .row h3{font-size:28px}
+.same .row{padding:34px 38px}
+.lv .s{font-size:40px}
+.lv h3{font-size:30px}
+.lv p{font-size:21px}
+.it h4{font-size:23px}
+.it p{font-size:17.5px}
+.it{position:relative}
+.it.off h4::after{content:none}
+.it.off::after{content:"만드는 중";position:absolute;right:14px;top:12px;padding:4px 8px;border-radius:6px;background:var(--rule-2);font:700 12px/1 var(--f);color:var(--mute)}
+.list.c3 .it{grid-template-columns:64px 1fr;gap:16px;padding:18px 20px}
+.list.c3 .it .l{height:58px}
+.list.c3 h4{font-size:21px;white-space:nowrap}
+.list.c3 p{font-size:16px}
+.tree .q h3{font-size:27px;line-height:1.4}
+.list{gap:16px 24px}
+.list.big .it{padding:30px 32px;grid-template-columns:86px 1fr}
+.list.big .it .l{height:86px;border-radius:16px}
+.list.big .it .l b{font-size:34px}
+.list.big h4{font-size:29px;margin-bottom:10px}
+.list.big p{font-size:20px}
+.list.big .need{margin-top:14px;font:700 17px/1.5 var(--f);color:var(--acc-deep)}
+.res{flex-basis:600px;align-self:stretch}
+.res.note h3{font-size:30px}
+.res.note p{font-size:21px}
+
+.card.sheet{padding:0}
+.side{justify-content:flex-start}
+.nw{white-space:nowrap}
+.card p b,.card p em,.card dd b,.why b,.foot b,.foot em,.fit b,.chk li b,.cv-s b,.end-p b,.key-p b,.tip b,.att p b{white-space:nowrap}
+.tool dd .ln{display:block;padding-left:16px;position:relative}
+.tool dd .ln::before{content:"";position:absolute;left:2px;top:.72em;width:6px;height:6px;border-radius:50%;background:var(--acc)}
+.tool dd.no .ln::before{background:#C8C8C4}
+
+/* 표 흉내 (완성 화면) */
+.mock{width:100%;border-collapse:collapse;font:600 19px/1 var(--f);color:#222;letter-spacing:-.01em}
+.mock th,.mock td{border:1px solid #D2D2CE;padding:11px 14px;text-align:right;white-space:nowrap}
+.mock th{background:#E8ECF2;font-weight:800}
+.mock th:first-child,.mock td:first-child{text-align:left}
+.mock tr.y td{background:#FFF1A8}
+.mock td.r{background:#FFC0B8}
+.mock tr.dots td{color:#9A9A96;text-align:center;border-left-color:transparent;border-right-color:transparent}
+.mock tr.sum td{background:#F1F1EE;font-weight:900}
+.mock.sm{font-size:16px}
+.mock.sm th,.mock.sm td{padding:9px 11px}
+.shot{justify-content:center;padding:28px}
+.res .mock{margin:auto 0}
+
+/* 표지 흐름 배치 */
+.cv{position:absolute;left:120px;top:150px;width:900px;display:flex;flex-direction:column;gap:30px}
+.cv .cv-tag,.cv .cv-h,.cv .cv-s{position:static}
+.cv .cv-h{width:auto}
+.cv .cv-s{width:auto;margin-top:4px}
+.end-p{width:1100px}
+
+/* 아래 띠 (덱 안) */
+.ui{position:absolute;left:80px;right:80px;bottom:26px;height:44px;display:flex;align-items:center;justify-content:space-between;z-index:30;font:700 15px/1 var(--f)}
+.ui .home{position:static;height:40px;padding:0 18px;border-radius:999px;background:transparent;border:1.5px solid var(--rule);color:var(--ink-2);display:flex;align-items:center;text-decoration:none}
+.ui .home:hover{background:var(--acc);border-color:var(--acc);color:#fff}
+.ui .ser{color:#A8A8A4;font-weight:600}
+.ui .rt{display:flex;align-items:center;gap:8px}
+.ui .pg{margin-right:10px;color:#A8A8A4;font-weight:700;font-variant-numeric:tabular-nums}
+.ui button{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--rule);background:transparent;color:var(--ink-2);font:700 17px/1 var(--f);cursor:pointer}
+.ui button:hover{background:var(--acc);border-color:var(--acc);color:#fff}
+.deck.dk .ui .home,.deck.dk .ui button{border-color:#3A3A3D;color:#BDBDBD}
+.deck.dk .ui .pg,.deck.dk .ui .ser{color:#5E5E60}
+.deck .bar{position:absolute;left:0;bottom:0;z-index:31}
+
+/* 고쳐 가기 */
+.loop{width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:0;position:relative}
+.loop::before{content:"";position:absolute;left:12%;right:12%;top:38px;height:2px;background:#3A3A3D}
+.lp{position:relative;padding:0 24px;text-align:center}
+.lp .ic{width:78px;height:78px;margin:0 auto 26px;border-radius:50%;background:var(--night);border:2px solid var(--acc);display:grid;place-items:center;color:var(--acc);font:800 30px/1 var(--f)}
+.lp:nth-child(2) .ic{background:var(--acc);color:#fff}
+.lp h3{margin:0 0 12px;font:800 29px/1.3 var(--f);color:#fff}
+.lp p{margin:0;font:500 20px/1.55 var(--f);color:#A3A3A3}
+.night .foot{bottom:200px;color:#A3A3A3}
+.night .foot b{color:#fff}
+.side.l{flex:0 0 470px;gap:20px}
+.pain{background:var(--night);border-color:var(--night);padding:30px 32px}
+.pain .lab{color:var(--acc)}
+.pain h3{margin:0;color:#fff;font-size:24px;line-height:1.5;text-wrap:wrap}
+.side.l{gap:16px}
+.chk.sm{padding:26px 30px;justify-content:flex-start}
+.chk.sm h3{font-size:22px;margin-bottom:4px}
+.chk.sm li{font-size:19px;padding:13px 0;grid-template-columns:32px 1fr}
+.chk.sm li i{width:28px;height:28px;font-size:14px}
+.chk.sm .fl{display:flex;align-items:center;gap:10px;margin:10px 0 4px;padding:11px 14px;border-radius:10px;background:var(--galley);font:700 16px/1.3 var(--f)}
+.chk.sm .fl i{flex:0 0 22px;height:26px;border-radius:4px;background:#1E7A47;position:relative}
+.chk.sm .fl i::after{content:"X";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 12px/1 var(--f);font-style:normal}
+.tip{margin:12px 0 0;padding:12px 14px;border-radius:10px;background:var(--acc-soft);font:600 16px/1.55 var(--f);color:#7A3A1E}
+
+/* 파일 아이콘 */
+.files li i,.att .fl i,.chk.sm .fl i{flex:0 0 24px;height:28px;border-radius:5px;position:relative;font-style:normal;background:#1E7A47}
+.files li i::after,.att .fl i::after,.chk.sm .fl i::after{content:"X";position:absolute;inset:0;display:grid;place-items:center;color:#fff;font:800 12px/1 var(--f)}
+i.x-txt{background:#7A7A7A!important}i.x-txt::after{content:"T"!important}
+i.x-html{background:#E8572A!important}i.x-html::after{content:"</>"!important;font-size:9px!important}
+i.x-png{background:#7A3FC7!important}i.x-png::after{content:"▣"!important}
+i.x-hwpx{background:#2C6BD9!important}i.x-hwpx::after{content:"한"!important}
+i.x-pdf{background:#C7362B!important}i.x-pdf::after{content:"P"!important}
+i.x-zip{background:#8A6D3B!important}i.x-zip::after{content:"Z"!important}
+i.x-gs{background:#1E8A5A!important}i.x-gs::after{content:"G"!important}
+i.x-em{background:transparent!important;font-size:22px;line-height:28px;text-align:center}
+i.x-em::after{content:none!important}
+.shot img{max-height:480px;object-fit:contain;object-position:top;background:#fff}
+
+.shot img{flex:1 1 auto;min-height:0;max-height:none;height:100%;width:100%;object-fit:contain;object-position:center}
+.shot .cap{flex:0 0 auto}
+
+/* 안내 장 */
+.gi{font-size:40px;line-height:1;margin-bottom:16px}
+.mock-win{flex:0 0 820px;align-self:flex-start;background:#fff;border:1px solid #CFCFCA;border-radius:14px;overflow:hidden;box-shadow:0 24px 50px -30px rgba(0,0,0,.45);font-family:'Malgun Gothic',var(--f);letter-spacing:0}
+.mw-bar{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;background:#E9EAED;border-bottom:1px solid #D5D6D9}
+.mw-bar i{width:12px;height:12px;border-radius:50%;background:#C9CACE}
+.mw-url{flex:1;height:28px;border-radius:14px;background:#fff;display:flex;align-items:center;padding:0 14px;font:500 15px/1 'Malgun Gothic',sans-serif;color:#333}
+.mw-body{position:relative;height:440px;background:#F7F8FA;padding:20px 24px}
+.mw-head{display:flex;justify-content:space-between;align-items:center;font:700 20px/1 'Malgun Gothic',sans-serif;color:#202124}
+.mw-tog{display:flex;align-items:center;gap:10px;font:600 15px/1 'Malgun Gothic',sans-serif;color:#202124}
+.mw-tog b{width:38px;height:20px;border-radius:10px;background:#1A73E8;position:relative}
+.mw-tog b::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.mw-btns{display:flex;gap:10px;margin-top:18px}
+.mw-btns span{padding:8px 14px;border:1px solid #DADCE0;border-radius:6px;background:#fff;font:600 14px/1 'Malgun Gothic',sans-serif;color:#1A73E8}
+.mw-card{margin-top:20px;width:330px;background:#fff;border:1px solid #DADCE0;border-radius:10px;padding:16px 18px;font:14px/1.5 'Malgun Gothic',sans-serif;color:#5F6368}
+.mw-card b{display:block;color:#202124;font-size:16px;margin-bottom:4px}
+.mw-card .ft{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:#1A73E8;font-weight:600}
+.hl{outline:4px solid var(--acc);outline-offset:4px;border-radius:8px;position:relative}
+.hl::before{content:attr(data-n);position:absolute;left:-18px;top:-18px;width:30px;height:30px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:800 15px/1 var(--f);z-index:2}
+.mw-side{position:absolute;left:0;top:0;bottom:0;width:210px;background:#fff;border-right:1px solid #E3E3E3;padding:16px 14px;font:14px/2.2 'Malgun Gothic',sans-serif;color:#333}
+.mw-side .tog{position:absolute;left:14px;bottom:16px;display:flex;align-items:center;gap:8px;font-weight:600}
+.mw-side .tog b{width:38px;height:20px;border-radius:10px;background:#0F6CBD;position:relative}
+.mw-side .tog b::after{content:"";position:absolute;right:3px;top:3px;width:14px;height:14px;border-radius:50%;background:#fff}
+.mw-main{position:absolute;left:210px;right:0;top:0;bottom:0;padding:20px 24px}
+.mw-main .mw-btns span{color:#0F6CBD}
+.mw-folder{padding:22px 26px;font:15px/1.4 'Malgun Gothic',sans-serif;color:#222}
+.mw-folder .row{display:grid;grid-template-columns:34px 220px 1fr;align-items:center;padding:11px 6px;border-bottom:1px solid #EEE}
+.mw-folder .row span:last-child{color:#888;font-size:14px}
+.mw-folder .ic{width:24px;height:28px;border-radius:4px;background:#888;color:#fff;display:grid;place-items:center;font:800 10px/1 var(--f)}
+ol.gsteps{flex:1;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:18px;align-self:center}
+ol.gsteps li{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+ol.gsteps .sn{width:40px;height:40px;border-radius:50%;background:var(--acc);color:#fff;display:grid;place-items:center;font:800 18px/1 var(--f)}
+ol.gsteps h4{margin:4px 0 6px;font:800 24px/1.35 var(--f);letter-spacing:-.03em}
+ol.gsteps p{margin:0;font:500 19px/1.55 var(--f);color:var(--ink-2)}
+ol.gsteps p b{color:var(--ink);white-space:nowrap}
+
+/* 구글 시트 흉내 */
+.gsw{width:100%;height:100%;display:flex;flex-direction:column;background:#fff;border:1px solid #DADCE0;border-radius:12px;overflow:hidden;font-family:'Malgun Gothic',sans-serif;letter-spacing:0;position:relative}
+.gsw .gt{display:flex;align-items:center;gap:10px;padding:10px 14px 6px;font:600 16px/1 'Malgun Gothic',sans-serif;color:#202124}
+.gsw .gt i{width:22px;height:28px;border-radius:4px;background:#1E8E3E;display:inline-block}
+.gsw .gm{display:flex;gap:16px;padding:4px 14px 8px 46px;font:14px/1 'Malgun Gothic',sans-serif;color:#444;border-bottom:1px solid #E3E3E3}
+.gsw .gm b{color:#1E8E3E;background:#E6F4EA;padding:3px 8px;border-radius:4px;margin:-3px 0}
+.gsw table{border-collapse:collapse;width:100%;font:14px/1.2 'Malgun Gothic',sans-serif;color:#202124}
+.gsw td,.gsw th{border:1px solid #E2E3E3;padding:6px 8px;text-align:left;white-space:nowrap;overflow:hidden;max-width:260px;text-overflow:ellipsis}
+.gsw th{background:#F8F9FA;color:#5F6368;font-weight:600;text-align:center;font-size:12px}
+.gsw tr.h td{font-weight:700;background:#F1F3F4}
+.gsw tr.y td{background:#FFF2A8}.gsw tr.r td{color:#C62828}
+.gsw .gb{flex:1;overflow:hidden}
+.gsw .tabs2{display:flex;gap:2px;padding:6px 10px;background:#F8F9FA;border-top:1px solid #E3E3E3;font:13px/1 'Malgun Gothic',sans-serif}
+.gsw .tabs2 span{padding:6px 12px;color:#5F6368}.gsw .tabs2 span.on{background:#fff;color:#1E8E3E;font-weight:700;border-radius:0 0 6px 6px;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.gsw .toast{position:absolute;left:16px;bottom:44px;background:#323232;color:#fff;font:14px/1.5 'Malgun Gothic',sans-serif;padding:10px 14px;border-radius:6px;max-width:80%;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+.gsw .drop{position:absolute;left:var(--x,300px);top:66px;background:#fff;border:1px solid #DADCE0;border-radius:6px;box-shadow:0 6px 18px rgba(0,0,0,.2);font:14px/1 'Malgun Gothic',sans-serif;padding:6px 0;z-index:3}
+.gsw .drop div{padding:9px 18px;white-space:nowrap}.gsw .drop div.on{background:#E8F0FE}
+.mailw{width:100%;height:100%;background:#fff;border:1px solid #DADCE0;border-radius:12px;overflow:hidden;font:14px/1.5 'Malgun Gothic',sans-serif;color:#202124;letter-spacing:0}
+.mailw .mh{padding:12px 16px;font-weight:700;border-bottom:1px solid #eee;color:#5F6368}
+.mailw .ml{display:grid;grid-template-columns:150px 1fr 80px;gap:10px;padding:10px 16px;border-bottom:1px solid #f0f0f0}
+.mailw .ml b{font-weight:700}.mailw .ml span:last-child{color:#5F6368;text-align:right}
+.mailw .mb{padding:14px 18px;white-space:pre-wrap;line-height:1.7;border-top:1px solid #eee}
+.shot.mk{padding:14px}
+
+/* 인쇄 */
+@media print{
+  @page{size:1600px 900px;margin:0}
+  body{background:#fff;overflow:visible}
+  .deck{position:static;transform:none;height:auto;overflow:visible}
+  .slide{position:relative;opacity:1;visibility:visible;page-break-after:always;break-after:page}
+  .slide .rv{opacity:1;transform:none;animation:none}
+  .bar,.ui{display:none}
+}
+</style></head>
+<body>
+<div class="deck">
+<section class="slide night"><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav>
+<div class="cv"><div class="cv-tag rv" style="--i:0"><span class="pill o">📗 구글 앱스크립트</span><span class="pill">바이브코딩 실습자료</span></div>
+<h1 class="cv-h rv" style="--i:1">설문 응답이 오면 메일로 알려 줍니다</h1>
+<p class="cv-s rv" style="--i:2">응답이 들어오는 순간 내 메일로 내용을 받아 시트를 열지 않아도 됩니다</p></div>
+<div class="cv-lv rv" style="--i:2"><div class="n">3.2</div><div class="s"><i>★★★</i>★★</div><div class="c">난이도 · 별 다섯 개 기준</div></div>
+<dl class="cv-dl rv" style="--i:3"><div><dt>걸리는 시간</dt><dd>약 25분</dd></div><div><dt>준비물</dt><dd>전북AI · 구글 계정 · 응답 시트</dd></div><div><dt>만드는 것</dt><dd>응답 알림 연결</dd></div></dl></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="cur">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">상황</div><h2 class="h1 rv">응답이 왔는지 보려고 하루에 몇 번씩 시트를 엽니다</h2><div class="bd"><div class="card files"><div class="fh">하루 동안 한 일</div><ul><li class="rv" style="--i:0"><i class="x-em">🕘</i>09:10 시트 열기 · 새 응답 없음</li><li class="rv" style="--i:1"><i class="x-em">🕘</i>11:30 시트 열기 · 2곳</li><li class="rv" style="--i:2"><i class="x-em">🕘</i>14:00 시트 열기 · 라온초 수리 중 12대!</li><li class="rv" style="--i:3"><i class="x-em">🕘</i>16:40 시트 열기 · 1곳</li></ul></div><div class="scene"><div class="s rv" style="--i:2"><div class="no">1</div><div><h4>설문을 보냈습니다</h4><p>학교 20곳, 기한은 금요일</p></div></div><div class="s rv" style="--i:3"><div class="no">2</div><div><h4>응답이 하나둘 옵니다</h4><p>언제 올지 모릅니다</p></div></div><div class="s hot rv" style="--i:4"><div class="no">3</div><div><h4>시트를 계속 엽니다</h4><p>새로고침 · 맨 아래 줄 보기</p></div></div><div class="s rv" style="--i:5"><div class="no">4</div><div><h4>급한 응답을 늦게 봅니다</h4><p>수리 중 12대를 오후에야 봤습니다</p></div></div></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="cur">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">상황 · 무엇이 불편한가</div><h2 class="h1 rv">응답을 기다리느라 시트를 지켜봅니다</h2><div class="bd col"><div class="grid g3"><div class="card big rv" style="--i:1"><div class="n">4<small>번</small></div><h3>하루에 여는 시트</h3><p>새 응답이 있는지만 보려고</p></div><div class="card big rv" style="--i:2"><div class="n">3<small>시간</small></div><h3>늦게 본 급한 응답</h3><p>수리 중 기기가 많은 학교</p></div><div class="card big rv" style="--i:3"><div class="n">0<small>번</small></div><h3>받고 싶은 수고</h3><p>오면 <b>알아서 알려</b> 주면 됩니다</p></div></div><p class="foot rv" style="--i:5">사람이 들여다보는 대신 <b>응답이 들어오는 순간</b>에 코드가 돌게 합니다.</p></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="cur">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">왜 구글 앱스크립트인가</div><h2 class="h1 rv">응답이 올 때 저절로 도니 <em>구글 앱스크립트</em>입니다</h2><div class="bd"><div class="grid g2"><div class="card ok rv" style="--i:1"><div class="ic">✓</div><div><h3>응답하는 순간</h3><p>설문 응답이 들어오면 <b>그때</b> 코드가 돕니다.</p></div></div><div class="card ok rv" style="--i:2"><div class="ic">✓</div><div><h3>내 PC가 꺼져도</h3><p>구글 서버에서 돌아 <b>퇴근 뒤에도</b> 알립니다.</p></div></div><div class="card ok rv" style="--i:3"><div class="ic">✓</div><div><h3>내용까지 메일로</h3><p>시트를 열지 않아도 <b>응답 내용</b>을 봅니다.</p></div></div><div class="card ok rv" style="--i:4"><div class="ic">✓</div><div><h3>켜고 끄기</h3><p>메뉴로 <b>알림을 켜고 끕니다.</b></p></div></div></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="cur">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">다른 도구였다면</div><h2 class="h1 rv">다른 방법과 견주면 이렇습니다</h2><div class="bd"><div class="grid g3"><div class="card x rv" style="--i:1"><div class="v">이 일에는 맞지 않음</div><h3>🔔 설문 기본 알림</h3><p>구글 설문에도 알림이 있지만 <b>내용 없이</b> <span class="nw">“응답 왔음”</span>만 옵니다.</p><div class="fit"><span>이럴 때 씁니다</span>응답 여부만 알면 될 때</div></div><div class="card x rv" style="--i:2"><div class="v">이 일에는 맞지 않음</div><h3>🌐 HTML 웹앱</h3><p>내 PC에서 열어 둘 때만 돌고 <b>응답이 오는 순간</b>을 모릅니다.</p><div class="fit"><span>이럴 때 씁니다</span>—</div></div><div class="card x rv" style="--i:3"><div class="v">이 일에는 맞지 않음</div><h3>👀 시트 지켜보기</h3><p>돈은 안 들지만 <b>시간이</b> 듭니다.</p><div class="fit"><span>이럴 때 씁니다</span>응답이 몇 개 안 될 때</div></div></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="cur">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">일의 흐름</div><h2 class="h1 rv">응답 → 알림 연결 → 내 메일</h2><div class="bd col"><div class="flow"><div class="card st rv" style="--i:1"><div class="em">📝</div><span class="lab">일어나는 일</span><h3>설문 응답</h3><p>학교가 제출을 누름</p></div><div class="ar rv" style="--i:2">→</div><div class="card st me rv" style="--i:3"><div class="em">⚡</div><span class="lab">오늘 만드는 것</span><h3>응답 알림 연결</h3><p>setup이 <b>알림 연결</b>을 겁니다</p></div><div class="ar rv" style="--i:4">→</div><div class="card st rv" style="--i:5"><div class="em">📨</div><span class="lab">오는 것</span><h3>내 메일</h3><p>학교명 · 숫자 표</p></div><div class="ar rv" style="--i:6">→</div><div class="card st rv" style="--i:7"><div class="em">🚨</div><span class="lab">덤</span><h3>[확인 필요] 제목</h3><p>고쳐 가기에서 붙입니다</p></div></div><p class="foot rv" style="--i:9"><span class="nw">‘설문 자동 만들기’</span>에서 만든 시트에 붙입니다. 없으면 실습파일 시트로 <b>설문부터</b> 만듭니다.</p></div></section>
+<section class="slide galley"><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="cur">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">오늘의 과제</div><h2 class="h1 rv">응답이 들어오면 내 메일로 내용이 오게 만듭니다</h2><div class="bd" style="align-items:stretch;bottom:150px"><div class="card shot mk rv" style="--i:1"><div class="mailw"><div class="mh">받은편지함</div><div class="ml"><b>나</b><span>[확인 필요] [응답] 라온초 스마트 기기 현황</span><span>14:02</span></div><div class="ml"><b>나</b><span>[응답] 슬기초 스마트 기기 현황</span><span>13:22</span></div><div class="ml"><b>나</b><span>[응답] 미르초 스마트 기기 현황</span><span>09:47</span></div><div class="mb">라온초에서 응답했습니다.
+
+학교명      라온초
+학생 수     488
+태블릿      452
+노트북      31
+수리 중     12
+
+시트 열기</div></div><div class="cap">정답본으로 받은 알림 메일 · [확인 필요]·표·끄기 메뉴는 고쳐 가기에서 붙입니다</div></div><div class="card chk rv" style="--i:2"><h3>끝났는지 확인하기</h3><ul><li><i>✓</i><span>setup 한 번 → <b>알림 켜짐</b></span></li><li><i>✓</i><span>설문에 응답 → 1분 안에 <b>메일 도착</b></span></li><li><i>✓</i><span>메일에 <b>학교명과 숫자</b></span></li><li><i>✓</i><span>여러 번 setup해도 메일이 <b>한 통씩만</b></span></li></ul></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="cur">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">요청문 + 데이터</div><h2 class="h1 rv">요청문과 <em>응답 시트 서식</em>을 함께 보냅니다</h2><div class="bd"><div class="card sheet rv" style="--i:1"><div class="ph">요청문 · 전북AI 대화창에 붙여 넣기<button class="copy" data-copy="pr-main">복사</button></div><pre id="pr-main">구글 설문 응답이 들어올 때마다 내 메일로 알려 주는 앱스크립트 코드를 만들어 주세요.
+
+<b>[지금 하는 일]</b> 학교 20곳에 설문을 보냈는데, 응답이 왔는지 보려고 하루에 몇 번씩 시트를 열어요.
+<b>[입력]</b> 이 시트에 연결된 설문의 응답. 첨부한 엑셀이 응답 탭 서식이에요.
+<b>[출력]</b> 응답이 하나 들어오면 내 메일로 &#x27;[응답] 학교명 스마트 기기 현황&#x27; 제목의 메일 보내기
+본문에는 응답한 칸 이름과 값을 한 줄씩
+<b>[규칙]</b> 처음 한 번 실행하는 함수는 이름을 setup으로 하고, 이것만 실행하면 한 번에 끝나게
+setup을 여러 번 실행해도 메일은 응답마다 한 통만 오게
+<b>[예외]</b> 받을 메일 주소는 코드를 실행한 내 계정으로</pre></div><div class="side"><div class="card att rv" style="--i:2"><span class="lab">함께 첨부</span><div class="fl"><i class="x-xlsx"></i>현황 조사 응답_서식.xlsx</div><p>응답 탭의 <b>칸 이름</b>만 있는 서식입니다.</p></div><div class="rv" style="--i:3;display:flex;flex-direction:column;gap:12px"><a class="btn" href="files/gas-notify/실습파일_응답알림.zip" download>실습파일 내려받기 · 응답 시트 + 빈 서식</a></div></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="cur">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">따라 하기 1 / 2</div><h2 class="h1 rv">설문이 연결된 시트에서 시작합니다</h2><div class="bd"><div class="grid g3"><div class="card step rv" style="--i:1"><div class="num">01</div><h3>설문 시트 열기</h3><p><span class="nw">‘설문 자동 만들기’</span>에서 만든 시트를 엽니다. 없으면 그 실습을 먼저 합니다.</p><div class="why"><span class="wl">왜?</span>알림은 설문이 연결된 시트에만 붙습니다.</div></div><div class="card step rv" style="--i:2"><div class="num">02</div><h3>요청문 + 빈 서식 보내기</h3><p><span class="nw">‘복사’</span>를 누르고 붙여 넣은 뒤 빈 서식을 첨부합니다.</p><div class="why none"></div></div><div class="card step rv" style="--i:3"><div class="num">03</div><h3>코드 복사하기</h3><p>AI가 준 코드 전체를 복사합니다.</p><div class="why"><span class="wl">왜?</span>설문은 이미 만들어져 있어 원래 코드를 지워도 됩니다.</div></div></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="cur">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">따라 하기 2 / 2</div><h2 class="h1 rv">setup으로 알림을 켜고 응답해 봅니다</h2><div class="bd"><div class="grid g3"><div class="card step rv" style="--i:1"><div class="num">04</div><h3>Apps Script에 붙여 넣기</h3><p>시트 메뉴 확장 프로그램 › Apps Script → 원래 글을 지우고 붙여 넣고 Ctrl+S.</p><div class="why"><span class="wl">왜?</span>저장해야 함수 목록에 setup이 나옵니다.</div></div><div class="card step rv" style="--i:2"><div class="num">05</div><h3>setup 실행 · 권한 허용</h3><p>함수 목록에서 setup → 실행 → 권한 검토 → 고급 › (프로젝트)로 이동 › 허용.</p><div class="why"><span class="wl">왜?</span>내 시트·메일을 쓰겠다는 허락을 한 번 받습니다.</div></div><div class="card step rv" style="--i:3"><div class="num">06</div><h3>응답 넣어 보기</h3><p>설문 주소로 응답 하나를 넣고 메일함을 봅니다.</p><div class="why"><span class="wl">왜?</span>1분쯤 걸릴 수 있습니다.</div></div></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="cur">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">막힐 때</div><h2 class="h1 rv">막히면 본 그대로 AI에게 말합니다</h2><div class="bd"><div class="grid g2"><div class="card faq rv" style="--i:1"><h3><span class="nw">‘확인하지 않은 앱’</span> 화면이 나와요</h3><p>내가 만든 코드라 그렇습니다. <b>고급 › (프로젝트 이름)으로 이동 › 허용</b>을 누릅니다.</p></div><div class="card faq rv" style="--i:2"><h3>함수 목록에 setup이 없어요</h3><p>붙여 넣은 뒤 <b>Ctrl+S</b>로 저장했는지 봅니다. 그래도 없으면 AI에게 그대로 말합니다.</p></div><div class="card faq rv" style="--i:3"><h3>메일이 두 통씩 와요</h3><p>setup을 두 번 눌러 연결이 두 개입니다. <span class="nw">“하나만 걸어 주세요”</span>라고 말합니다.</p></div><div class="card faq rv" style="--i:4"><h3>메일이 안 와요</h3><p>Apps Script 왼쪽 <b>시계(트리거)</b> 메뉴에 notify가 있는지, <b>실행</b> 메뉴에 오류가 있는지 봅니다.</p></div></div></div></section>
+<section class="slide night"><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="cur">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">고쳐 가기</div><h2 class="h1 rv">한 번 요청하고 끝이 아닙니다<span class="sm">써 보고, 불편한 점을 하나씩 고쳐 달라고 하는 것까지가 바이브코딩입니다</span></h2><div class="bd" style="top:350px"><div class="loop"><div class="lp rv" style="--i:1"><div class="ic">▶</div><h3>써 보기</h3><p>만든 것을 실제 파일로 돌려 봅니다</p></div><div class="lp rv" style="--i:2"><div class="ic">?</div><h3>불편한 점 하나</h3><p><span class="nw">“이게 번거롭다”</span> 한 가지만 고릅니다</p></div><div class="lp rv" style="--i:3"><div class="ic">✎</div><h3>고쳐 달라고 말하기</h3><p>같은 대화창에 이어서 말합니다</p></div><div class="lp rv" style="--i:4"><div class="ic">↻</div><h3>다시 써 보기</h3><p>고친 것을 꼭 다시 돌려 봅니다</p></div></div></div><p class="foot rv" style="--i:6">이 실습에서는 <b>3번</b> 고칩니다. 한 번에 하나씩, <b>같은 대화창</b>에서.</p></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="cur">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">고쳐 가기 1 / 3</div><h2 class="h1 rv">급한 응답은 <em>[확인 필요]</em>를 붙입니다</h2><div class="bd"><div class="side l"><div class="card pain rv" style="--i:1"><span class="lab">써 보니</span><h3>“알림이 많아지니<br>급한 메일이 묻힙니다”</h3></div><div class="card chk sm rv" style="--i:3"><h3>고친 뒤 확인하기</h3><ul><li><i>✓</i><span>수리 중 <b>12</b>로 응답 → [확인 필요]</span></li><li><i>✓</i><span>수리 중 3 → 그냥 [응답]</span></li><li><i>✓</i><span>지메일에서 제목으로 <b>필터</b>를 만들어 본다</span></li></ul></div></div><div class="card sheet rv" style="--i:2"><div class="ph">같은 대화창에 이어서 붙여 넣기<button class="copy" data-copy="pr-r0">복사</button></div><pre id="pr-r0">지금 만든 코드를 고쳐 주세요.
+
+&#x27;수리 중&#x27;이 10 이상이면 메일 제목 앞에 &#x27;[확인 필요]&#x27;를 붙여 주세요.</pre></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="cur">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">고쳐 가기 2 / 3</div><h2 class="h1 rv">메일 본문을 <em>표</em>로 보기 좋게</h2><div class="bd"><div class="side l"><div class="card pain rv" style="--i:1"><span class="lab">써 보니</span><h3>“칸 이름과 값이 줄줄이 붙어<br>한눈에 안 들어옵니다”</h3></div><div class="card chk sm rv" style="--i:3"><h3>고친 뒤 확인하기</h3><ul><li><i>✓</i><span>본문이 <b>표</b>로 보인다</span></li><li><i>✓</i><span><span class="nw">‘시트 열기’</span>를 누르면 <b>이 시트</b></span></li><li><i>✓</i><span>휴대폰 메일 앱에서도 본다</span></li></ul></div></div><div class="card sheet rv" style="--i:2"><div class="ph">같은 대화창에 이어서 붙여 넣기<button class="copy" data-copy="pr-r1">복사</button></div><pre id="pr-r1">하나 더 고쳐 주세요.
+
+메일 본문을 칸 이름과 값이 두 칸으로 나뉜 표로 보여 주세요.
+맨 아래에 이 시트로 가는 &#x27;시트 열기&#x27; 링크도 넣어 주세요.</pre></div></div></section>
+<section class="slide "><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="cur">고쳐 가기</a><a data-go="15" class="">정답본</a></nav><div class="kick">고쳐 가기 3 / 3</div><h2 class="h1 rv">메뉴로 알림을 <em>켜고 끕니다</em></h2><div class="bd"><div class="side l"><div class="card pain rv" style="--i:1"><span class="lab">써 보니</span><h3>“조사가 끝났는데<br>알림이 계속 옵니다”</h3></div><div class="card chk sm rv" style="--i:3"><h3>고친 뒤 확인하기</h3><ul><li><i>✓</i><span>알림 끄기 → 응답해도 <b>메일 없음</b></span></li><li><i>✓</i><span>알림 켜기 → 다시 온다</span></li><li><i>✓</i><span>트리거 메뉴에서 <b>연결 수</b> 확인</span></li></ul></div></div><div class="card sheet rv" style="--i:2"><div class="ph">같은 대화창에 이어서 붙여 넣기<button class="copy" data-copy="pr-r2">복사</button></div><pre id="pr-r2">하나 더 고쳐 주세요.
+
+시트 위쪽 &#x27;알림&#x27; 메뉴에 &#x27;알림 켜기&#x27;와 &#x27;알림 끄기&#x27;를 넣어 주세요.
+끄기를 누르면 응답 때 도는 연결을 지우고, 켜기는 setup과 같게 해 주세요.</pre></div></div></section>
+<section class="slide night"><nav class="tabs"><a data-go="1" class="">상황</a><a data-go="3" class="">도구</a><a data-go="6" class="">과제</a><a data-go="7" class="">요청문</a><a data-go="8" class="">따라 하기</a><a data-go="11" class="">고쳐 가기</a><a data-go="15" class="cur">정답본</a></nav>
+<div class="cv-tag rv" style="--i:0"><span class="pill o">마무리</span></div>
+<h2 class="end-h rv" style="--i:1">정답본과 견줘 보고,<br>다음 실습으로 넘어갑니다</h2>
+<p class="end-p rv" style="--i:2">정답본에는 고쳐 가기 1~3이 모두 들어 있습니다. 조사가 끝나면 알림을 꼭 끕니다.</p>
+<div class="end-b rv" style="--i:3"><a class="btn" href="files/gas-notify/정답본_Code.gs.txt" target="_blank"><span>정답본 열기</span><small>새 창에서 열립니다</small></a>
+<a class="btn ghost" href="index.html"><span>실습 목록</span><small>도구 고르기부터 다시 보기</small></a><a class="btn ghost" href="gas-remind.html"><span>다음 실습 →</span><small>미응답 독촉 메일</small></a></div></section>
+<div class="ui"><a class="home" href="index.html">← 실습 목록</a><div class="rt"><span class="pg"></span><button id="prev" aria-label="앞 장">←</button><button id="next" aria-label="다음 장">→</button></div></div>
+<div class="bar"></div>
+</div>
+<script>(function(){
+  var deck = document.querySelector('.deck'), S = [].slice.call(document.querySelectorAll('.slide')), cur = -1;
+  var bar = document.querySelector('.bar'), pg = document.querySelector('.ui .pg');
+  function fit(){ var s = Math.min(innerWidth / 1600, innerHeight / 900); deck.style.setProperty('--scale', s); }
+  function go(n){
+    n = Math.max(0, Math.min(S.length - 1, n));
+    if (n === cur) return;
+    if (cur >= 0) S[cur].classList.remove('on');
+    cur = n; S[n].classList.add('on');
+    bar.style.width = ((n + 1) / S.length * 100) + '%'; pg.textContent = (n + 1) + ' / ' + S.length; deck.classList.toggle('dk', S[n].classList.contains('night'));
+    history.replaceState(null, '', '#' + (n + 1));
+  }
+  addEventListener('resize', fit); fit();
+  addEventListener('keydown', function(e){
+    if (e.target.closest && e.target.closest('input,textarea')) return;
+    if (['ArrowRight','PageDown',' ','Enter'].indexOf(e.key) >= 0){ e.preventDefault(); go(cur + 1); }
+    else if (['ArrowLeft','PageUp','Backspace'].indexOf(e.key) >= 0){ e.preventDefault(); go(cur - 1); }
+    else if (e.key === 'Home') go(0); else if (e.key === 'End') go(S.length - 1);
+  });
+  document.addEventListener('click', function(e){
+    var t = e.target;
+    var c = t.closest('button.copy');
+    if (c){
+      var src = document.getElementById(c.dataset.copy), txt = src.innerText;
+      var done = function(){ c.textContent = '복사됨'; c.classList.add('done'); setTimeout(function(){ c.textContent = '복사'; c.classList.remove('done'); }, 1600); };
+      if (navigator.clipboard && isSecureContext) navigator.clipboard.writeText(txt).then(done, fb); else fb();
+      function fb(){ var a = document.createElement('textarea'); a.value = txt; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); done(); }
+      return;
+    }
+    var li = t.closest('.chk li'); if (li){ li.classList.toggle('on'); return; }
+    var tab = t.closest('[data-go]'); if (tab){ e.preventDefault(); go(+tab.dataset.go); return; }
+    if (t.closest('#prev')) return go(cur - 1);
+    if (t.closest('#next')) return go(cur + 1);
+    if (t.closest('a,button,pre,.card.sheet,.ui')) return;
+    if (getSelection && String(getSelection()).length) return;
+    go(cur + (e.clientX < innerWidth * 0.25 ? -1 : 1));
+  });
+  var h = parseInt(location.hash.slice(1), 10);
+  go(h > 0 ? h - 1 : 0);
+})();
+</script>
+</body></html>

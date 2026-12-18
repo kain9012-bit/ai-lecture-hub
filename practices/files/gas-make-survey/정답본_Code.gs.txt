@@ -1,0 +1,85 @@
+/**
+ * 설문 자동 만들기와 연결 — 정답본
+ * 붙여 넣는 곳: 구글 시트 › 확장 프로그램 › Apps Script › Code.gs
+ * 처음 한 번: 위쪽 함수 목록에서 setup을 고르고 ‘실행’ → 권한 허용
+ */
+
+const FORM_TITLE = '학생용 스마트 기기 보유 현황 조사';
+const NUM_ITEMS = ['학생 수', '태블릿', '노트북', '수리 중'];
+
+/** 처음 한 번 실행: 설문을 만들고 응답이 이 시트에 쌓이게 연결 */
+function setup() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const props = PropertiesService.getScriptProperties();
+  if (props.getProperty('FORM_ID')) { say_('이미 만든 설문이 있습니다. ‘설문 주소’ 탭을 보세요.'); return; }
+
+  const list = ss.getSheetByName('학교 명단');
+  if (!list) { say_('‘학교 명단’ 탭이 없습니다.'); return; }
+  const schools = list.getRange(2, 1, Math.max(list.getLastRow() - 1, 1), 1).getValues()
+    .map(function (r) { return String(r[0]).trim(); }).filter(String);
+
+  const form = FormApp.create(FORM_TITLE);
+  form.setDescription('학교별로 한 번 응답해 주세요. 고칠 때는 다시 응답하면 마지막 응답으로 집계합니다.');
+  form.addListItem().setTitle('학교명').setChoiceValues(schools).setRequired(true);
+  NUM_ITEMS.forEach(function (t) {
+    const rule = FormApp.createTextValidation().setHelpText('숫자만 적어 주세요.').requireWholeNumber().build();
+    form.addTextItem().setTitle(t).setRequired(true).setValidation(rule);
+  });
+  form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
+
+  props.setProperties({ FORM_ID: form.getId(), FORM_URL: form.getPublishedUrl() });
+  const info = ss.getSheetByName('설문 주소') || ss.insertSheet('설문 주소');
+  info.getRange('A1:B2').setValues([['응답 주소', form.getPublishedUrl()], ['편집 주소', form.getEditUrl()]]);
+  onOpen();
+  say_('설문을 만들었습니다. 주소는 ‘설문 주소’ 탭에 있습니다.');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('설문 도우미')
+    .addItem('집계 새로 고침', 'summarize')
+    .addItem('안내 문구 만들기', 'makeNotice')
+    .addToUi();
+}
+
+/** 학교마다 마지막 응답만 ‘집계’ 탭에 · 미응답 학교는 빨갛게 */
+function summarize() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const resp = ss.getSheets().filter(function (s) { return s.getFormUrl(); })[0];
+  const names = ss.getSheetByName('학교 명단').getDataRange().getValues().slice(1)
+    .map(function (r) { return String(r[0]).trim(); }).filter(String);
+  const last = {};
+  if (resp && resp.getLastRow() > 1) {
+    const v = resp.getDataRange().getValues(); const head = v.shift();
+    const iS = head.indexOf('학교명');
+    v.forEach(function (r) { last[String(r[iS]).trim()] = r; });
+  }
+  const out = [['학교명', '응답 시각'].concat(NUM_ITEMS).concat(['상태'])];
+  names.forEach(function (n) {
+    const r = last[n];
+    out.push(r ? [n, r[0]].concat(r.slice(2, 2 + NUM_ITEMS.length)).concat(['응답']) : [n, '', '', '', '', '', '미응답']);
+  });
+  const sh = ss.getSheetByName('집계') || ss.insertSheet('집계');
+  sh.clear();
+  sh.getRange(1, 1, out.length, out[0].length).setValues(out);
+  out.forEach(function (r, i) { if (r[r.length - 1] === '미응답') sh.getRange(i + 1, 1, 1, r.length).setFontColor('#C62828'); });
+  const miss = out.filter(function (r) { return r[r.length - 1] === '미응답'; }).length;
+  say_('집계했습니다. 응답 ' + (names.length - miss) + '곳 · 미응답 ' + miss + '곳');
+}
+
+/** 설문 주소와 마감일로 학교에 보낼 안내 문구 만들기 */
+function makeNotice() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const url = PropertiesService.getScriptProperties().getProperty('FORM_URL') || '(먼저 setup 실행)';
+  const due = new Date(); due.setDate(due.getDate() + 7);
+  const text = '[스마트 기기 보유 현황 조사]\n아래 주소에서 학교별로 한 번 응답해 주세요.\n' + url +
+    '\n응답 기한: ' + Utilities.formatDate(due, 'Asia/Seoul', 'yyyy. M. d.') + '\n고칠 때는 다시 응답하면 마지막 응답으로 집계합니다.';
+  const sh = ss.getSheetByName('안내 문구') || ss.insertSheet('안내 문구');
+  sh.getRange('A1').setValue(text);
+  say_('‘안내 문구’ 탭에 만들었습니다. 복사해 메신저에 붙여 넣으세요.');
+}
+
+/** 시트 오른쪽 아래에 잠깐 띄우고, 실행 로그에도 남김 */
+function say_(msg) {
+  Logger.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, '알림', 8); } catch (e) {}
+}

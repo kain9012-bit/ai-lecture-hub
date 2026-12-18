@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>제출 기한 계산기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--navy:#1E3A8A;--yellow:#F5B700;--bg:#F7F6F1;--card:#fff;--ink:#1B2340;--sub:#6A6F80;--line:#E3E4EA;--z:1}
+body.dark{--navy:#8FA8FF;--bg:#12162A;--card:#1C2340;--ink:#EEF0F8;--sub:#A3A9C2;--line:#323B60}
+body.bigtext{--z:1.3}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;letter-spacing:-.02em;transition:background .2s}
+.wrap{max-width:760px;margin:0 auto;padding:48px 24px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{margin:0;font-size:calc(30px*var(--z));font-weight:800}
+.sub{margin:6px 0 28px;color:var(--sub);font-size:calc(16px*var(--z))}
+.tools button{border:2px solid var(--line);background:var(--card);color:var(--ink);font:700 calc(14px*var(--z)) inherit;font-family:inherit;padding:8px 14px;border-radius:12px;cursor:pointer}
+.tools button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+.card{background:var(--card);border-radius:24px;box-shadow:0 20px 40px -26px rgba(27,35,64,.4);padding:32px 36px;margin-bottom:20px}
+.in{display:flex;gap:14px;flex-wrap:wrap}
+.in label{flex:1;min-width:200px;font-weight:700;color:var(--sub);font-size:calc(15px*var(--z))}
+.in input{display:block;width:100%;margin-top:8px;height:calc(58px*var(--z));border:2px solid var(--line);border-radius:14px;padding:0 16px;font:600 calc(19px*var(--z)) inherit;font-family:inherit;color:var(--ink);background:var(--card)}
+.in input:focus{outline:none;border-color:var(--navy)}
+.l{font-weight:700;color:var(--sub);font-size:calc(15px*var(--z))}
+#result{font-size:calc(60px*var(--z));font-weight:900;color:var(--navy);letter-spacing:-.04em;margin:8px 0 10px;line-height:1.1}
+#msg{color:var(--sub);font-size:calc(18px*var(--z))}
+#skip{display:inline-block;background:#FFF1C2;color:#7A5600;font-weight:700;font-size:calc(15px*var(--z));padding:8px 14px;border-radius:12px;line-height:1.5}
+body.dark #skip{background:#3A3216;color:#FFD96A}
+@media (max-width:560px){.wrap{padding:28px 16px}.card{padding:24px 20px;border-radius:20px}#result{font-size:calc(40px*var(--z))}.in label{min-width:100%}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><h1>공문 제출 기한 계산기</h1>
+    <div class="tools"><button id="bigBtn">글자 크게</button> <button id="darkBtn">어두운 화면</button></div></div>
+  <p class="sub">시행일 다음 날부터 근무일로 셉니다. 주말과 2027년 공휴일은 빼고 셉니다.</p>
+  <div class="card"><div class="in">
+    <label>시행일<input type="date" id="start"></label>
+    <label>근무일 수<input type="number" id="days" min="1" max="60" placeholder="예: 7"></label>
+  </div></div>
+  <div class="card">
+    <div class="l">제출 기한</div>
+    <div id="msg">시행일과 근무일 수를 넣어 주세요.</div>
+    <div id="result"></div>
+    <div id="skip" style="display:none"></div>
+  </div>
+</div>
+<script>
+// 첨부한 2027년 관공서 공휴일
+const HOLI={'2027-01-01':'신정','2027-02-06':'설날 연휴','2027-02-07':'설날','2027-02-08':'설날 연휴','2027-02-09':'대체공휴일(설날)','2027-03-01':'삼일절','2027-05-01':'노동절','2027-05-03':'대체공휴일(노동절)','2027-05-05':'어린이날','2027-05-13':'부처님오신날','2027-06-06':'현충일','2027-07-17':'제헌절','2027-07-19':'대체공휴일(제헌절)','2027-08-15':'광복절','2027-08-16':'대체공휴일(광복절)','2027-09-14':'추석 연휴','2027-09-15':'추석','2027-09-16':'추석 연휴','2027-10-03':'개천절','2027-10-04':'대체공휴일(개천절)','2027-10-09':'한글날','2027-10-11':'대체공휴일(한글날)','2027-12-25':'기독탄신일','2027-12-27':'대체공휴일(기독탄신일)'};
+const W='일월화수목금토';
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const fmt=d=>d.getFullYear()+'. '+(d.getMonth()+1)+'. '+d.getDate()+'.('+W[d.getDay()]+')';
+const isOff=d=>d.getDay()===0||d.getDay()===6||HOLI[key(d)];
+function parse(s){const m=String(s).trim().match(/(\d{4})\D+(\d{1,2})\D+(\d{1,2})/);return m?new Date(+m[1],m[2]-1,+m[3]):null}
+function deadline(start,n){
+  const d=new Date(start),skipped=[];let c=0;
+  while(c<n){d.setDate(d.getDate()+1);if(isOff(d)){skipped.push(new Date(d))}else c++}
+  return {date:d,skipped};
+}
+function calc(){
+  const s=parse(start.value),n=parseInt(days.value,10);
+  if(!s||!n||n<1){msg.style.display='';msg.textContent=!s?'시행일을 골라 주세요.':'근무일 수를 1 이상 숫자로 넣어 주세요.';result.textContent='';skip.style.display='none';return}
+  msg.style.display='none';
+  const r=deadline(s,n);
+  result.textContent=fmt(r.date);
+  skip.style.display='inline-block';
+  skip.textContent=r.skipped.length?'세지 않은 날 '+r.skipped.length+'일 · '+r.skipped.map(d=>fmt(d)+(HOLI[key(d)]?' '+HOLI[key(d)]:'')).join(', '):'사이에 주말·공휴일이 없습니다.';
+}
+start.addEventListener('input',calc);days.addEventListener('input',calc);
+function toggle(btn,cls){btn.onclick=()=>{document.body.classList.toggle(cls);btn.classList.toggle('on');try{localStorage.setItem(cls,document.body.classList.contains(cls)?'1':'')}catch(e){}}
+  try{if(localStorage.getItem(cls)){document.body.classList.add(cls);btn.classList.add('on')}}catch(e){}}
+toggle(bigBtn,'bigtext');toggle(darkBtn,'dark');
+</script>
+</body>
+</html>

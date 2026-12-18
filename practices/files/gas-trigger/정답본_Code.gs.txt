@@ -1,0 +1,87 @@
+/**
+ * 정해진 시간에 자동 집계 — 정답본
+ * 붙여 넣는 곳: 구글 시트 › 확장 프로그램 › Apps Script › Code.gs
+ * 처음 한 번: 위쪽 함수 목록에서 setup을 고르고 ‘실행’ → 권한 허용
+ */
+/** 설문 응답 탭에서 학교마다 마지막 응답만 */
+function latest_(ss) {
+  const resp = ss.getSheets().filter(function (s) { return s.getFormUrl() || /응답/.test(s.getName()); })[0];
+  const out = {};
+  if (!resp || resp.getLastRow() < 2) return out;
+  const v = resp.getDataRange().getValues(); const head = v.shift().map(String);
+  const iS = head.indexOf('학교명');
+  v.forEach(function (r) {
+    const o = {}; head.forEach(function (h, i) { o[h] = r[i]; });
+    if (String(r[iS]).trim()) out[String(r[iS]).trim()] = o;
+  });
+  return out;
+}
+/** 학교 명단 탭 → [{학교명, 담당자, 메일, 권역}] */
+function roster_(ss) {
+  const v = ss.getSheetByName('학교 명단').getDataRange().getValues(); const head = v.shift().map(String);
+  return v.filter(function (r) { return String(r[0]).trim(); })
+    .map(function (r) { const o = {}; head.forEach(function (h, i) { o[h] = r[i]; }); o._row = 0; return o; });
+}
+
+
+/** 처음 한 번 실행: 매일 아침 8시에 dailyReport가 돌게 연결 */
+function setup() {
+  stop_();
+  ScriptApp.newTrigger('dailyReport').timeBased().everyDays(1).atHour(8).inTimezone('Asia/Seoul').create();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  if (!ss.getSheetByName('쉬는 날')) ss.insertSheet('쉬는 날').getRange('A1:B1').setValues([['날짜', '이름']]);
+  onOpen();
+  say_('매일 아침 8시 자동 집계를 켰습니다. 지금 한 번 결과를 보려면 dailyReport를 실행하세요.');
+}
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('자동 집계')
+    .addItem('지금 한 번 집계', 'dailyReport')
+    .addItem('자동 실행 상태', 'status')
+    .addItem('자동 실행 끄기', 'turnOff')
+    .addToUi();
+}
+
+/** 주말과 ‘쉬는 날’ 탭의 날짜는 건너뜀 */
+function isOff_(ss, d) {
+  const u = Number(Utilities.formatDate(d, 'Asia/Seoul', 'u'));   // 1=월 … 7=일
+  if (u >= 6) return true;
+  const key = Utilities.formatDate(d, 'Asia/Seoul', 'yyyy-MM-dd');
+  const sh = ss.getSheetByName('쉬는 날');
+  if (!sh || sh.getLastRow() < 2) return false;
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 1).getValues().some(function (r) {
+    const v = r[0] instanceof Date ? Utilities.formatDate(r[0], 'Asia/Seoul', 'yyyy-MM-dd') : String(r[0]).trim();
+    return v === key;
+  });
+}
+
+function dailyReport(e) {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const today = new Date();
+  if (e && isOff_(ss, today)) return;                         // 저절로 돌 때만 쉬는 날 건너뜀
+  const got = latest_(ss), roster = roster_(ss);
+  const done = roster.filter(function (r) { return got[String(r['학교명']).trim()]; });
+  const repair = done.reduce(function (s, r) { return s + (Number(got[String(r['학교명']).trim()]['수리 중']) || 0); }, 0);
+  const sh = ss.getSheetByName('일일 현황') || ss.insertSheet('일일 현황');
+  if (sh.getLastRow() === 0) sh.appendRow(['날짜', '응답 학교', '미응답', '수리 중', '응답 증감']);
+  const prev = sh.getLastRow() > 1 ? Number(sh.getRange(sh.getLastRow(), 2).getValue()) || 0 : null;
+  const diff = prev === null ? '' : (done.length - prev >= 0 ? '+' : '') + (done.length - prev);
+  sh.appendRow([Utilities.formatDate(today, 'Asia/Seoul', 'yyyy. M. d.') + '(' + '일월화수목금토'[Number(Utilities.formatDate(today, 'Asia/Seoul', 'u')) % 7] + ')', done.length, roster.length - done.length, repair, diff]);
+  const miss = roster.filter(function (r) { return !got[String(r['학교명']).trim()]; }).map(function (r) { return r['학교명']; });
+  MailApp.sendEmail(Session.getEffectiveUser().getEmail(),
+    '[일일 현황] 응답 ' + done.length + '곳 · 미응답 ' + miss.length + '곳' + (diff ? ' (어제보다 ' + diff + ')' : ''),
+    '응답 ' + done.length + '곳 / ' + roster.length + '곳\n수리 중 기기 ' + repair + '대\n미응답: ' + (miss.join(', ') || '없음') + '\n\n' + ss.getUrl());
+  say_('오늘 현황을 ‘일일 현황’ 탭에 적고 메일로 보냈습니다.');
+}
+
+function status() {
+  const t = ScriptApp.getProjectTriggers().filter(function (x) { return x.getHandlerFunction() === 'dailyReport'; });
+  SpreadsheetApp.getUi().alert(t.length ? '자동 집계가 켜져 있습니다. (매일 아침 8시)' : '자동 집계가 꺼져 있습니다. setup을 실행하면 켜집니다.');
+}
+function stop_() { ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'dailyReport') ScriptApp.deleteTrigger(t); }); }
+function turnOff() { stop_(); say_('자동 집계를 껐습니다.'); }
+
+function say_(msg) {
+  Logger.log(msg);
+  try { SpreadsheetApp.getActiveSpreadsheet().toast(msg, '알림', 8); } catch (e) {}
+}

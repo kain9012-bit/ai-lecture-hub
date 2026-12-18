@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>2026 학생용 스마트 기기 보유 현황 조사 결과</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<style>
+:root{--navy:#1E3A8A;--yellow:#F5B700;--bg:#F7F6F1;--ink:#1B2340;--sub:#6A6F80}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#0d1020;font-family:'Pretendard Variable',Pretendard,'Malgun Gothic',sans-serif;letter-spacing:-.02em}
+.deck{position:absolute;left:50%;top:50%;width:1280px;height:720px;transform:translate(-50%,-50%) scale(var(--s,1))}
+section{position:absolute;inset:0;background:var(--bg);color:var(--ink);padding:64px 80px;display:none}
+section.on{display:block}
+section.dark{background:var(--navy);color:#fff}
+h1{font-size:62px;font-weight:900;line-height:1.2;margin:150px 0 20px;letter-spacing:-.04em}
+h2{font-size:42px;font-weight:800;margin:0 0 36px;letter-spacing:-.03em}
+.k{font-size:15px;font-weight:700;color:var(--sub);text-anchor:middle}
+.tag{display:inline-block;background:var(--yellow);color:#3a2b00;font-weight:800;padding:6px 14px;border-radius:999px;font-size:16px}
+.meta{font-size:22px;opacity:.8}
+ul.big{list-style:none;padding:0;margin:0;font-size:28px;line-height:1.9}
+ul.big b{color:var(--navy)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:24px}
+.n{background:#fff;border-radius:22px;padding:30px 30px 34px;box-shadow:0 18px 36px -24px rgba(27,35,64,.4)}
+.n .l{font-size:18px;font-weight:700;color:var(--sub)}
+.n .v{font-size:64px;font-weight:900;color:var(--navy);letter-spacing:-.04em;margin-top:8px}
+.n .v small{font-size:26px;margin-left:4px}
+.n.hot{background:var(--yellow)} .n.hot .v,.n.hot .l{color:#3a2b00}
+.chart{width:100%;height:auto}
+.chart .v{font-size:13px;font-weight:800;fill:var(--ink);text-anchor:middle}
+.chart .k{fill:var(--sub)}
+.chart .one{stroke:#c62828;stroke-width:2;stroke-dasharray:6 6}
+.chart .ol{fill:#c62828;font-size:15px;font-weight:800}
+.note{font-size:20px;color:var(--sub);margin-top:14px}
+.pg{position:absolute;right:40px;bottom:26px;font-size:15px;color:var(--sub)}
+.dark .pg{color:#c9d2f2}
+@media print{
+  @page{size:1280px 720px;margin:0}
+  html,body{background:#fff;height:auto}
+  .deck{position:static;transform:none;width:1280px;height:auto}
+  section{position:relative;display:block;width:1280px;height:720px;page-break-after:always;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<div class="deck">
+<section class="dark"><span class="tag">결과 보고</span><h1>2026 학생용 스마트 기기<br>보유 현황 조사 결과</h1><div class="meta">관내 초등학교 20개교 · 2026. 12.</div></section>
+<section><h2>20개교 모두 회신했습니다</h2><ul class="big"><li>기간 <b>2026. 12. 1.(화) ~ 12. 10.(목)</b></li><li>대상 관내 초등학교 <b>20개교</b></li><li>방법 학교별 엑셀 서식 회신 · 회신율 <b>100%</b></li></ul></section>
+<section><h2>학생 1인당 기기는 0.97대입니다</h2><div class="nums">
+<div class="n"><div class="l">학생 수</div><div class="v">5,871<small>명</small></div></div>
+<div class="n"><div class="l">태블릿 + 노트북</div><div class="v">5,724<small>대</small></div></div>
+<div class="n hot"><div class="l">1인당 기기</div><div class="v">0.97<small>대</small></div></div></div>
+<p class="note">태블릿 5,322대 · 노트북 402대</p></section>
+<section><h2>20개교 중 18개교가 1인 1기기에 못 미칩니다</h2><svg viewBox="0 0 1000 380" class="chart"><line x1="40" x2="990" y1="140" y2="140" class="one"/><text x="44" y="130" class="ol">1인 1기기</text><rect x="60" y="227" width="30" height="113" rx="4" fill="#F5B700"/><text x="75" y="219" class="v">0.91</text><text x="75" y="362" class="k">나래</text><rect x="106" y="207" width="30" height="133" rx="4" fill="#F5B700"/><text x="121" y="199" class="v">0.93</text><text x="121" y="362" class="k">이음</text><rect x="152" y="203" width="30" height="137" rx="4" fill="#F5B700"/><text x="167" y="195" class="v">0.93</text><text x="167" y="362" class="k">차오름</text><rect x="198" y="193" width="30" height="147" rx="4" fill="#7B8FCC"/><text x="213" y="185" class="v">0.94</text><text x="213" y="362" class="k">별빛</text><rect x="244" y="184" width="30" height="156" rx="4" fill="#7B8FCC"/><text x="259" y="176" class="v">0.95</text><text x="259" y="362" class="k">자람</text><rect x="290" y="182" width="30" height="158" rx="4" fill="#7B8FCC"/><text x="305" y="174" class="v">0.95</text><text x="305" y="362" class="k">소담</text><rect x="336" y="166" width="30" height="174" rx="4" fill="#7B8FCC"/><text x="351" y="158" class="v">0.97</text><text x="351" y="362" class="k">가온</text><rect x="382" y="164" width="30" height="176" rx="4" fill="#7B8FCC"/><text x="397" y="156" class="v">0.97</text><text x="397" y="362" class="k">아라</text><rect x="428" y="162" width="30" height="178" rx="4" fill="#7B8FCC"/><text x="443" y="154" class="v">0.97</text><text x="443" y="362" class="k">푸른</text><rect x="474" y="155" width="30" height="185" rx="4" fill="#7B8FCC"/><text x="489" y="147" class="v">0.98</text><text x="489" y="362" class="k">다솜</text><rect x="520" y="154" width="30" height="186" rx="4" fill="#7B8FCC"/><text x="535" y="146" class="v">0.98</text><text x="535" y="362" class="k">미르</text><rect x="566" y="152" width="30" height="188" rx="4" fill="#7B8FCC"/><text x="581" y="144" class="v">0.98</text><text x="581" y="362" class="k">슬기</text><rect x="612" y="151" width="30" height="189" rx="4" fill="#7B8FCC"/><text x="627" y="143" class="v">0.98</text><text x="627" y="362" class="k">단비</text><rect x="658" y="151" width="30" height="189" rx="4" fill="#7B8FCC"/><text x="673" y="143" class="v">0.98</text><text x="673" y="362" class="k">마루</text><rect x="704" y="148" width="30" height="192" rx="4" fill="#7B8FCC"/><text x="719" y="140" class="v">0.99</text><text x="719" y="362" class="k">라온</text><rect x="750" y="146" width="30" height="194" rx="4" fill="#7B8FCC"/><text x="765" y="138" class="v">0.99</text><text x="765" y="362" class="k">바름</text><rect x="796" y="145" width="30" height="195" rx="4" fill="#7B8FCC"/><text x="811" y="137" class="v">0.99</text><text x="811" y="362" class="k">한빛</text><rect x="842" y="145" width="30" height="195" rx="4" fill="#7B8FCC"/><text x="857" y="137" class="v">0.99</text><text x="857" y="362" class="k">하늘</text><rect x="888" y="140" width="30" height="200" rx="4" fill="#1E3A8A"/><text x="903" y="132" class="v">1.00</text><text x="903" y="362" class="k">누리</text><rect x="934" y="77" width="30" height="263" rx="4" fill="#1E3A8A"/><text x="949" y="69" class="v">1.06</text><text x="949" y="362" class="k">새봄</text></svg><p class="note">노란 막대 = 가장 적은 세 학교 · 진한 막대 = 1대 이상 · 소수 둘째 자리 아래는 버림</p></section>
+<section><h2>수리 중인 기기는 97대(1.7%)입니다</h2><ul class="big"><li>수리 중 비율이 높은 학교 <b>아라초 5.5%</b>(9대), <b>푸른초 4.1%</b>(9대)</li><li>회신 서식 오류 <b>4개교</b> · 칸 끼워 넣기 2곳, 숫자 칸에 글자 2곳</li><li>엑셀을 하나씩 옮기는 데 <b>하루 이상</b> 걸림</li></ul></section>
+<section class="dark"><h2 style="margin-top:120px">다음 할 일</h2><ul class="big" style="color:#fff"><li>12. 21.~23. 수리 중 비율이 높은 학교부터 기기 점검</li><li>2027년 조사는 구글 설문으로 받아 서식 오류와 취합 시간 줄이기</li></ul></section>
+</div>
+<script>
+const S=[...document.querySelectorAll('section')];let i=0;
+S.forEach((s,k)=>{const p=document.createElement('div');p.className='pg';p.textContent=(k+1)+' / '+S.length;s.appendChild(p)});
+function show(n){i=Math.max(0,Math.min(S.length-1,n));S.forEach((s,k)=>s.classList.toggle('on',k===i))}
+function fit(){document.querySelector('.deck').style.setProperty('--s',Math.min(innerWidth/1280,innerHeight/720))}
+addEventListener('resize',fit);fit();show(0);
+addEventListener('keydown',e=>{if(['ArrowRight',' ','PageDown','Enter'].includes(e.key))show(i+1);if(['ArrowLeft','PageUp','Backspace'].includes(e.key))show(i-1)});
+addEventListener('click',e=>show(i+(e.clientX<innerWidth/3?-1:1)));
+</script>
+</body>
+</html>
